@@ -9,7 +9,7 @@ services:
     name: colibri-desktop
     runtime: node
     plan: free
-    rootDir: CLB_Colibri/DeskTop/backend
+    rootDir: backend
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /api/health
