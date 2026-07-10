@@ -1,0 +1,313 @@
+"use strict";
+
+/**
+ * ────────────────────────────────────────────────────────────────────────
+ *  COLIBRI DESKTOP — BFF (Backend For Frontend)
+ * ────────────────────────────────────────────────────────────────────────
+ * Zero-dependency HTTP server (native modules only). It exposes a clean API
+ * to the desktop frontend and relays EVERYTHING to Oracle through the ORDS
+ * REST module (ordsClient.js). The backend never connects to the DB directly.
+ *
+ * The ORDS JWT / refresh token / MFA challenge token NEVER leave the backend:
+ * the frontend only ever holds an opaque session id (or a pending-2FA id).
+ *
+ * Public routes (pre-auth):
+ *   POST /api/auth/login              { email, password }
+ *        -> 200 { session, user }                     (no 2FA)
+ *        -> 200 { otp_required:true, pending }        (2FA enabled)
+ *   POST /api/auth/otp                { pending, code } -> 200 { session, user }
+ *   POST /api/auth/logout             (X-Session)       -> 204
+ *   GET  /api/auth/me                 (X-Session)       -> { user }
+ *   POST /api/onboarding/:action      -> relayed to ORDS onboarding/:action
+ *   GET  /api/health
+ *
+ * Authenticated route (opaque session -> ORDS Bearer JWT):
+ *   POST /api/execute                 { procedure, params }  (X-Session)
+ */
+const http = require("http");
+const fs = require("fs");
+const nodePath = require("path");
+const config = require("./config");
+const ords = require("./ordsClient");
+const sessions = require("./sessionStore");
+
+// Frontend pages live in ../public (kept separate from backend sources).
+const STATIC_DIR = nodePath.join(__dirname, "..", "public");
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".ico": "image/x-icon",
+};
+
+// Public (generic) actions -> dispatcher procedure names (whitelist).
+const PUBLIC_ACTIONS = {
+  "legislations": "ONB_LEGISLATIONS",
+  "grids": "ONB_GRIDS",
+  "plans": "ONB_PLANS",
+  "space-check": "ONB_SPACE_CHECK",
+  "save-draft": "ONB_SAVE_DRAFT",
+  "get-draft": "ONB_GET_DRAFT",
+  "create-instance": "ONB_CREATE_INSTANCE",
+  "password/reset-request": "PWD_RESET_REQUEST",
+  "password/reset-verify": "PWD_RESET_VERIFY",
+};
+
+/* ── HTTP helpers ──────────────────────────────────────────────────────── */
+
+function cors(req, res) {
+  const origin = req.headers.origin || "*";
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Session");
+  res.setHeader("Vary", "Origin");
+}
+
+function sendJson(res, statusCode, obj) {
+  const body = Buffer.from(JSON.stringify(obj), "utf8");
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": body.length,
+  });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (c) => {
+      raw += c;
+      if (raw.length > 2e6) req.destroy(); // 2 MB guard
+    });
+    req.on("end", () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch (_) {
+        reject(new Error("invalid json"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+/* ── Auth routes ───────────────────────────────────────────────────────── */
+
+async function handleLogin(req, res) {
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (_) {
+    return sendJson(res, 400, { status: "400", message: "Invalid request." });
+  }
+  const email = (body.email || "").trim();
+  const password = body.password || "";
+  if (!email || !password) {
+    return sendJson(res, 400, { status: "400", message: "E-mail and password are required." });
+  }
+
+  let r;
+  try {
+    r = await ords.login(email, password);
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "Authentication service unreachable (ORDS).", detail: String(err.message || err) });
+  }
+
+  const j = r.json || {};
+
+  // 2FA branch: ORDS returned an OTP challenge instead of a token.
+  if (r.statusCode === 200 && j.otp_required && j.mfa_token) {
+    const pid = sessions.createPending(j.mfa_token);
+    const out = { status: "200", otp_required: true, pending: pid };
+    if (j.dev_otp) out.dev_otp = j.dev_otp; // DEV convenience only
+    return sendJson(res, 200, out);
+  }
+
+  // Normal branch: token issued.
+  if (r.statusCode === 200 && j.token) {
+    const sid = sessions.create(j);
+    return sendJson(res, 200, { status: "200", user: j.user || null, session: sid });
+  }
+
+  const code = r.statusCode || 500;
+  return sendJson(res, code, { status: String(code), message: j.message || "Login failed." });
+}
+
+async function handleOtp(req, res) {
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (_) {
+    return sendJson(res, 400, { status: "400", message: "Invalid request." });
+  }
+  const p = sessions.getPending(body.pending);
+  if (!p) {
+    return sendJson(res, 401, { status: "401", message: "Verification session expired. Please log in again." });
+  }
+  const code = (body.code || "").trim();
+  if (!code) {
+    return sendJson(res, 400, { status: "400", message: "Verification code is required." });
+  }
+
+  let r;
+  try {
+    r = await ords.verifyOtp(code, p.mfaToken);
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "Authentication service unreachable (ORDS).", detail: String(err.message || err) });
+  }
+
+  const j = r.json || {};
+  if (r.statusCode === 200 && j.token) {
+    sessions.destroyPending(body.pending);
+    const sid = sessions.create(j);
+    return sendJson(res, 200, { status: "200", user: j.user || null, session: sid });
+  }
+  const code2 = r.statusCode || 500;
+  return sendJson(res, code2, { status: String(code2), message: j.message || "Verification failed." });
+}
+
+function handleLogout(req, res) {
+  const sid = req.headers["x-session"];
+  if (sid) sessions.destroy(sid);
+  res.writeHead(204);
+  res.end();
+}
+
+function handleMe(req, res) {
+  const s = sessions.get(req.headers["x-session"]);
+  if (!s) return sendJson(res, 401, { status: "401", message: "Session expired." });
+  return sendJson(res, 200, { status: "200", user: s.user });
+}
+
+/* ── Public dispatcher passthrough (generic, token-less) ───────────────── */
+
+async function handlePublic(req, res, action) {
+  const procedure = PUBLIC_ACTIONS[action];
+  if (!procedure) {
+    return sendJson(res, 404, { status: "404", message: "Unknown public action." });
+  }
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (_) {
+    return sendJson(res, 400, { status: "400", message: "Invalid request." });
+  }
+  let r;
+  try {
+    r = await ords.publicCall(procedure, body);
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "ORDS service unreachable.", detail: String(err.message || err) });
+  }
+  return sendJson(res, r.statusCode || 500, r.json || { status: String(r.statusCode || 500) });
+}
+
+/* ── Authenticated dispatcher passthrough ──────────────────────────────── */
+
+async function runProcedure(sid, procedure, params) {
+  const s = sessions.get(sid);
+  if (!s) return { authError: true };
+
+  let r = await ords.execute(procedure, params, s.token);
+  if (r.statusCode === 401 && s.refreshToken) {
+    const rf = await ords.refresh(s.refreshToken);
+    if (rf.statusCode === 200 && rf.json && rf.json.token) {
+      sessions.updateToken(sid, rf.json.token, rf.json.expires_in);
+      r = await ords.execute(procedure, params, rf.json.token);
+    }
+  }
+  return { authError: false, r };
+}
+
+async function handleExecute(req, res) {
+  const sid = req.headers["x-session"];
+  if (!sessions.get(sid)) {
+    return sendJson(res, 401, { status: "401", message: "Session expired." });
+  }
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (_) {
+    return sendJson(res, 400, { status: "400", message: "Invalid request." });
+  }
+  if (!body.procedure) {
+    return sendJson(res, 400, { status: "400", message: "Missing procedure." });
+  }
+  let out;
+  try {
+    out = await runProcedure(sid, body.procedure, body.params || {});
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "ORDS service unreachable.", detail: String(err.message || err) });
+  }
+  if (out.authError) {
+    return sendJson(res, 401, { status: "401", message: "Session expired." });
+  }
+  return sendJson(res, out.r.statusCode || 500, out.r.json || { status: String(out.r.statusCode || 500) });
+}
+
+/* ── Static files ──────────────────────────────────────────────────────── */
+
+function serveStatic(req, res, urlPath) {
+  const rel = decodeURIComponent(urlPath === "/" ? "/index.html" : urlPath);
+  const filePath = nodePath.normalize(nodePath.join(STATIC_DIR, rel));
+  if (filePath !== STATIC_DIR && !filePath.startsWith(STATIC_DIR + nodePath.sep)) {
+    return sendJson(res, 403, { status: "403", message: "Access denied." });
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) return sendJson(res, 404, { status: "404", message: "File not found." });
+    const ext = nodePath.extname(filePath).toLowerCase();
+    const type = MIME[ext] || "application/octet-stream";
+    // index.html must never be cached (it references content-hashed assets that
+    // change on every build). Hashed assets under /assets are immutable → cache long.
+    const cache = ext === ".html"
+      ? "no-cache, no-store, must-revalidate"
+      : (rel.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+    res.writeHead(200, { "Content-Type": type, "Content-Length": data.length, "Cache-Control": cache });
+    res.end(data);
+  });
+}
+
+/* ── Server ────────────────────────────────────────────────────────────── */
+
+const server = http.createServer(async (req, res) => {
+  cors(req, res);
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
+
+  const parsed = new URL(req.url, "http://localhost");
+  const pathname = parsed.pathname;
+
+  if (req.method === "GET" && pathname === "/api/health") {
+    return sendJson(res, 200, { status: "200", ords: config.ordsBase });
+  }
+  if (req.method === "POST" && pathname === "/api/auth/login") return handleLogin(req, res);
+  if (req.method === "POST" && pathname === "/api/auth/otp") return handleOtp(req, res);
+  if (req.method === "POST" && pathname === "/api/auth/logout") return handleLogout(req, res);
+  if (req.method === "GET" && pathname === "/api/auth/me") return handleMe(req, res);
+
+  if (req.method === "POST" && pathname.startsWith("/api/onboarding/")) {
+    return handlePublic(req, res, pathname.slice("/api/onboarding/".length));
+  }
+  if (req.method === "POST" && pathname.startsWith("/api/auth/password/")) {
+    return handlePublic(req, res, "password/" + pathname.slice("/api/auth/password/".length));
+  }
+
+  if (req.method === "POST" && pathname === "/api/execute") return handleExecute(req, res);
+
+  if (req.method === "GET" && !pathname.startsWith("/api/")) {
+    return serveStatic(req, res, pathname);
+  }
+
+  return sendJson(res, 404, { status: "404", message: "Unknown route." });
+});
+
+server.listen(config.port, () => {
+  console.log("Colibri Desktop BFF listening on http://localhost:" + config.port);
+  console.log("-> relaying to ORDS: " + config.ordsBase);
+});

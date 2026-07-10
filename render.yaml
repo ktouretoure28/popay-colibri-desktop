@@ -1,0 +1,21 @@
+# Render blueprint — Colibri Desktop BFF (free tier)
+# Repo layout: this file sits at CLB_Colibri/DeskTop/ ; the service root is
+# backend/ (server.js + config.js + ordsClient.js + sessionStore.js). The BFF
+# also serves the static frontend from ../public on the same origin.
+#
+# Render clones the repo, cd's into rootDir, runs npm install, then node server.js.
+services:
+  - type: web
+    name: colibri-desktop
+    runtime: node
+    plan: free
+    rootDir: CLB_Colibri/DeskTop/backend
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # PORT is injected by Render (the code reads process.env.PORT).
+      # klb_colibri ORDS base (DEV) — overridable here without touching code.
+      - key: ORDS_BASE
+        value: https://goto.dev.popay.hr/apex/brutus_prod/klb_colibri
