@@ -23,6 +23,7 @@ declare
     , 'KLB_MODULE_SEQ'
     , 'KLB_MODULE_LEG_SEQ'
     , 'KLB_LEGISLATION_SEQ'
+    , 'KLB_POPAY_CONTACT_SEQ'
   );
   l_cnt number;
 begin

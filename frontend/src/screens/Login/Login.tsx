@@ -24,6 +24,7 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [force2fa, setForce2fa] = useState(false); // DEV: force the OTP challenge
 
   // Rotating banner
   const [adIdx, setAdIdx] = useState(0);
@@ -65,7 +66,7 @@ export function Login() {
     e.preventDefault();
     if (!email || !password) { toast.show(t.err400, "error"); return; }
     setBusy(true);
-    const r = await api.login(email.trim(), password);
+    const r = await api.login(email.trim(), password, force2fa);
     setBusy(false);
     if (r.status === 200 && r.data?.otp_required && r.data?.pending) {
       setPending(r.data.pending);
@@ -75,7 +76,8 @@ export function Login() {
     }
     if (r.status === 200 && r.data?.session) {
       signIn(r.data.session, r.data.user ?? null);
-      nav("/app", { replace: true });
+      if (r.data.lang === "fr" || r.data.lang === "en") setLang(r.data.lang as Lang);
+      nav(r.data.company_choice_required ? "/choose-company" : "/app", { replace: true });
       return;
     }
     toast.show(errMsg(r.status, r.data?.message), "error");
@@ -90,7 +92,8 @@ export function Login() {
     setBusy(false);
     if (r.status === 200 && r.data?.session) {
       signIn(r.data.session, r.data.user ?? null);
-      nav("/app", { replace: true });
+      if (r.data.lang === "fr" || r.data.lang === "en") setLang(r.data.lang as Lang);
+      nav(r.data.company_choice_required ? "/choose-company" : "/app", { replace: true });
       return;
     }
     toast.show(r.data?.message || t.err401, "error");
@@ -202,6 +205,9 @@ export function Login() {
                 <label><input type="checkbox" defaultChecked disabled /> {t.otp2fa}</label>
                 <button type="button" className="linkbtn" onClick={() => setMode("reset1")}>{t.forgot}</button>
               </div>
+              <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#9aa4b2", margin: "-6px 0 14px" }}>
+                <input type="checkbox" checked={force2fa} onChange={(e) => setForce2fa(e.target.checked)} /> {t.force2fa}
+              </label>
               <button className="btn-primary" disabled={busy}>{busy ? t.loggingIn : t.loginBtn}</button>
 
               <div className="sso__divider"><span className="line" /><span>{t.orSso}</span><span className="line" /></div>

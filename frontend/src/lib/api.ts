@@ -51,8 +51,8 @@ async function get(path: string, auth = true): Promise<ApiResult> {
 
 /* ── Auth ─────────────────────────────────────────────────────────────── */
 
-export function login(email: string, password: string) {
-  return post("/api/auth/login", { email, password });
+export function login(email: string, password: string, force2fa?: boolean) {
+  return post("/api/auth/login", { email, password, force_2fa: force2fa || undefined });
 }
 export function verifyOtp(pending: string, code: string) {
   return post("/api/auth/otp", { pending, code });
@@ -83,4 +83,17 @@ export function onboarding(action: string, params?: unknown) {
 
 export function execute(procedure: string, params?: unknown) {
   return post("/api/execute", { procedure, params: params ?? {} }, true);
+}
+
+/* ── Multi-company ────────────────────────────────────────────────────── */
+
+export type CompanyItem = { comp_id: number; comp_name: string; roles: string[]; is_default?: boolean };
+
+// Companies the connected user may operate on (+ default/active).
+export function companies() {
+  return get("/api/companies", true);
+}
+// Switch the active company (also persisted as the user's default).
+export function switchCompany(comp_id: number) {
+  return post("/api/session/company", { comp_id }, true);
 }

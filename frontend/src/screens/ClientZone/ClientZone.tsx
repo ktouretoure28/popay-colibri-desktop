@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import { useAuth } from "../../lib/session";
 import { useToast } from "../../components/Toast";
 import * as api from "../../lib/api";
+import { applyTheme, resetTheme, FONT_STACKS, FONT_LABELS, TEXTSIZE_ZOOM, TEXTSIZE_LABELS } from "../../lib/theme";
 
 const SECROLES: Record<string, string[]> = {
   overview: ["*"], contacts: ["*"],
@@ -40,13 +41,21 @@ const ROLE_DEFS = [
 
 export function ClientZone() {
   const { t, lang, setLang } = useI18n();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
   const Z = t.cz;
 
   const [roles, setRoles] = useState<string[]>([]);
   const [company, setCompany] = useState("");
+  const [compCount, setCompCount] = useState(1);
+  const [companyList, setCompanyList] = useState<api.CompanyItem[]>([]);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [companyLogo, setCompanyLogo] = useState<string | null>(null);
+  const [themeVals, setThemeVals] = useState<{ accent?: string; font?: string; textsize?: string; lang?: string }>({});
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [tdraft, setTdraft] = useState<{ accent?: string; font?: string; textsize?: string; lang?: string }>({});
   const [ready, setReady] = useState(false);
   const initialSection = (() => {
     try { return new URLSearchParams(window.location.hash.split("?")[1] || "").get("sec") || "overview"; }
@@ -54,12 +63,69 @@ export function ClientZone() {
   })();
   const [section, setSection] = useState(initialSection);
 
+  async function loadSession(): Promise<number> {
+    const r = await api.execute("CZ_SESSION");
+    if (r.status === 200) {
+      setRoles(r.data?.roles || []);
+      setCompany(r.data?.company || "");
+      setCompCount(r.data?.companies_count || 1);
+      const tv = { accent: r.data?.accent, font: r.data?.font, textsize: r.data?.textsize };
+      setThemeVals(tv);
+      applyTheme(tv); // effective theme (company defaults overlaid by the user's own override)
+      // Company logo (any [COLIBRI] user) -> used as the app logo in the sidebar.
+      const lg = await api.execute("CZ_LOGO_GET");
+      if (lg.status === 200 && lg.data?.has_logo) {
+        const b64 = String(lg.data.content_b64 || "").replace(/\s/g, "");
+        setCompanyLogo(`data:${lg.data.mime};base64,${b64}`);
+      } else setCompanyLogo(null);
+    }
+    return r.status;
+  }
+  useEffect(() => { (async () => {
+    const st = await loadSession();
+    // No active company yet (multi-company user, no default) -> pick one first.
+    if (st === 409) { nav("/choose-company", { replace: true }); return; }
+    setReady(true);
+  })(); }, []);
+  // Reset to Popay defaults when leaving the client zone.
+  useEffect(() => () => resetTheme(), []);
+  // Load the company list only when the user actually has several.
   useEffect(() => {
-    api.execute("CZ_SESSION").then((r) => {
-      if (r.status === 200) { setRoles(r.data?.roles || []); setCompany(r.data?.company || ""); }
-      setReady(true);
-    });
-  }, []);
+    if (compCount > 1 && companyList.length === 0) {
+      api.companies().then((r) => { if (r.status === 200) setCompanyList(r.data?.companies || []); });
+    }
+  }, [compCount]);
+
+  // Switch the active company: persist + reload roles/menus/section data.
+  async function switchTo(id: number) {
+    const r = await api.switchCompany(id);
+    if (r.status !== 200) { toast.show(r.data?.message || t.err5xx, "error"); return; }
+    setSwitcherOpen(false);
+    await loadSession();
+    setReloadKey((k) => k + 1);   // force the content (and its data hooks) to reload
+    toast.show(Z.companySwitched || "Société changée", "success");
+  }
+
+  // Per-user personalisation (overrides the company; any role).
+  function openTheme() { setTdraft({ ...themeVals, lang }); setThemeOpen(true); }
+  function tset(k: "accent" | "font" | "textsize", v: string) {
+    const next = { ...tdraft, [k]: v }; setTdraft(next); applyTheme(next); // live preview
+  }
+  async function saveTheme() {
+    const r = await api.execute("CZ_MYTHEME_SET", tdraft);
+    if (r.status !== 200) { toast.show(r.data?.message || t.err5xx, "error"); return; }
+    setThemeOpen(false);
+    await loadSession(); // re-resolve effective theme + re-apply
+    toast.show(Z.saved, "success");
+  }
+  async function resetMyTheme() {
+    const r = await api.execute("CZ_MYTHEME_SET", { reset: true });
+    if (r.status !== 200) { toast.show(r.data?.message || t.err5xx, "error"); return; }
+    setThemeOpen(false);
+    await loadSession();
+    toast.show(Z.saved, "success");
+  }
+  function cancelTheme() { setThemeOpen(false); applyTheme(themeVals); } // revert live preview
 
   const can = (sec: string) => {
     const allowed = SECROLES[sec] || [];
@@ -83,12 +149,37 @@ export function ClientZone() {
   return (
     <div className="cz">
       <aside className="cz-side">
-        <div className="logo"><img src="./assets/popay-logo-color.png" alt="Popay" /></div>
+        <div className={"logo" + (companyLogo ? " logo--company" : "")}><img src={companyLogo || "./assets/popay-logo-color.png"} alt={company || "Popay"} /></div>
         <a className="cz-back" href="#/app"><i className="fa-solid fa-arrow-left" style={{ fontSize: 10 }} /> {Z.backToPayroll}</a>
-        <div className="cz-compcard">
-          <span className="ic"><i className="fa-solid fa-building" /></span>
-          <div style={{ minWidth: 0 }}><b>{company}</b><span>{workspace}</span></div>
-        </div>
+        {compCount > 1 ? (
+          <div className="cz-compwrap">
+            <button className="cz-compcard cz-compcard--btn" onClick={() => setSwitcherOpen((o) => !o)}>
+              <span className="ic"><i className="fa-solid fa-building" /></span>
+              <div style={{ minWidth: 0, flex: 1 }}><b>{company}</b><span>{workspace}</span></div>
+              <i className={"fa-solid fa-chevron-down cz-compchev" + (switcherOpen ? " open" : "")} />
+            </button>
+            {switcherOpen && (
+              <div className="cz-compmenu">
+                <div className="cz-compmenu-h">{Z.switchCompany || "Changer de société"}</div>
+                {companyList.map((c) => (
+                  <button key={c.comp_id} className={"cz-compitem" + (c.comp_name === company ? " on" : "")} onClick={() => switchTo(c.comp_id)}>
+                    <span className="ic"><i className="fa-solid fa-building" /></span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <b>{c.comp_name}</b>
+                      <span>{(c.roles || []).map(roleLabel).join(" · ") || "—"}</span>
+                    </div>
+                    {c.comp_name === company && <i className="fa-solid fa-check" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="cz-compcard">
+            <span className="ic"><i className="fa-solid fa-building" /></span>
+            <div style={{ minWidth: 0 }}><b>{company}</b><span>{workspace}</span></div>
+          </div>
+        )}
         <div className="cz-navzone">
           <div className="cz-grp">{Z.groupAccount}</div>
           {GROUP_ACCOUNT.map(navItem)}
@@ -99,10 +190,7 @@ export function ClientZone() {
           <span className="av">{viewerInit}</span>
           <div style={{ minWidth: 0 }}>
             <b>{company}</b>
-            <span>
-              <button className="linkbtn" style={{ fontSize: 11 }} onClick={doSignOut}>{t.logout}</button>
-              <button className="linkbtn" style={{ fontSize: 11, marginLeft: 10 }} onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "EN" : "FR"}</button>
-            </span>
+            <span className="who-email">{user?.email || ""}</span>
           </div>
         </div>
       </aside>
@@ -114,18 +202,66 @@ export function ClientZone() {
             <i className="fa-solid fa-chevron-right chev" />
             <span className="title">{(Z as any).titles?.[section] || Z.nav[section]}</span>
           </div>
-          <div className="cz-chips">
-            {roles.map((r) => (
-              <span className="chip-role" key={r}><i className={"fa-solid " + (roleIcon[r] || "fa-user")} style={{ fontSize: 10 }} /> {roleLabel(r)}</span>
-            ))}
+          <div className="cz-topright">
+            <div className="cz-chips">
+              {roles.map((r) => (
+                <span className="chip-role" key={r}><i className={"fa-solid " + (roleIcon[r] || "fa-user")} style={{ fontSize: 10 }} /> {roleLabel(r)}</span>
+              ))}
+            </div>
+            <button className="cz-iconbtn" title={Z.display || "Affichage"} aria-label={Z.display || "Affichage"} onClick={openTheme}><i className="fa-solid fa-palette" /></button>
+            <button className="cz-langtoggle" title="Langue" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "FR" : "EN"}</button>
+            <button className="cz-iconbtn" title={t.logout} aria-label={t.logout} onClick={doSignOut}><i className="fa-solid fa-right-from-bracket" /></button>
           </div>
         </div>
-        <div className="cz-content" key={section}>
+        <div className="cz-content" key={section + "-" + reloadKey}>
           {!can(section) ? <p className="cz-empty">{Z.noAccess}</p> : (
             <Section section={section} onNav={(s) => can(s) && setSection(s)} />
           )}
         </div>
       </main>
+
+      {themeOpen && (
+        <div className="ovl" onClick={cancelTheme}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="big">{Z.display || "Affichage"}</h3>
+            <p className="msub">Vos préférences d'affichage — elles priment sur les réglages de la société, pour vous uniquement.</p>
+            <div className="field"><label>Couleur d'accent</label>
+              <div className="accents">
+                {ACCENTS.map((c) => {
+                  const on = (tdraft.accent || "").toLowerCase() === c.toLowerCase();
+                  return <div key={c} className="accent-sw" style={{ background: c, borderColor: on ? "var(--near-black)" : "transparent" }} onClick={() => tset("accent", c)}>{on && <i className="fa-solid fa-check" />}</div>;
+                })}
+                <label className="accent-pick" title="Couleur personnalisée">
+                  <i className="fa-solid fa-eye-dropper" />
+                  <input type="color" value={tdraft.accent || "#009DC5"} onChange={(e) => tset("accent", e.target.value)} />
+                </label>
+              </div>
+            </div>
+            <div className="field"><label>Police d'interface</label>
+              <select className="wz-select" value={tdraft.font || "poppins"} onChange={(e) => tset("font", e.target.value)}>
+                {Object.keys(FONT_STACKS).map((k) => <option key={k} value={k}>{FONT_LABELS[k]}</option>)}
+              </select></div>
+            <div className="field"><label>Taille du texte</label>
+              <div className="seg">
+                {Object.keys(TEXTSIZE_ZOOM).map((k) => (
+                  <button key={k} type="button" className={"seg-btn" + ((tdraft.textsize || "normal") === k ? " on" : "")} onClick={() => tset("textsize", k)}>{TEXTSIZE_LABELS[k]}</button>
+                ))}
+              </div></div>
+            <div className="field"><label>Langue par défaut</label>
+              <select className="wz-select" value={(tdraft as any).lang || lang}
+                onChange={(e) => { setTdraft({ ...tdraft, lang: e.target.value }); setLang(e.target.value as "fr" | "en"); }}>
+                <option value="fr">Français</option><option value="en">English</option>
+              </select></div>
+            <div className="foot" style={{ justifyContent: "space-between" }}>
+              <button className="btn-sm" onClick={resetMyTheme}><i className="fa-solid fa-rotate-left" /> Réglages société</button>
+              <span style={{ display: "flex", gap: 10 }}>
+                <button className="btn-sm" onClick={cancelTheme}>{Z.cancel}</button>
+                <button className="btn-sm primary" onClick={saveTheme}>{Z.saveChanges || "Enregistrer"}</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -158,7 +294,7 @@ function Section({ section, onNav }: { section: string; onNav: (s: string) => vo
   if (section === "tickets") return <Tickets />;
   if (section === "contacts") return <Contacts />;
   if (section === "data") return <DataPrivacy />;
-  if (section === "settings") return <Settings />;
+  if (section === "settings") return <Settings onNav={onNav} />;
   return <h1>{Z.nav[section]}</h1>;
 }
 
@@ -869,6 +1005,10 @@ const CONTACT_DEFS = [
 function Contacts() {
   const { t } = useI18n(); const Z = t.cz; const toast = useToast();
   const { data, reload } = useSectionData("CZ_CONTACT_LIST");
+  const [popay, setPopay] = useState<any[]>([]);
+  useEffect(() => {
+    api.execute("CZ_POPAY_CONTACTS").then((r) => { if (r.status === 200) setPopay(r.data?.contacts || []); });
+  }, []);
   const saved: Record<string, any> = {};
   (data?.contacts || []).forEach((c: any) => { saved[c.contact_code] = c; });
   const [edit, setEdit] = useState<string | null>(null);
@@ -888,27 +1028,25 @@ function Contacts() {
   return (<>
     <H>{Z.keyContacts}</H>
 
-    {/* Popay contacts (static) */}
+    {/* Popay contacts — driven by the company's legislation */}
     <div className="cz-sec-label">Vos contacts Popay</div>
     <div className="cz-cards2">
-      <div className="contact-card">
-        <div className="contact-head">
-          <span className="contact-av" style={{ background: "#7D326D", color: "#fff" }}>JV</span>
-          <div><div className="contact-role" style={{ color: "#7D326D" }}>Account manager</div><div className="contact-name">Julie Vermeulen</div></div>
+      {popay.map((c: any) => (
+        <div className="contact-card" key={c.contact_type}>
+          <div className="contact-head">
+            {c.initials
+              ? <span className="contact-av" style={{ background: c.accent || "#7D326D", color: "#fff" }}>{c.initials}</span>
+              : <span className="contact-ic"><i className={"fa-solid " + (c.icon || "fa-headset")} /></span>}
+            <div>
+              <div className="contact-role" style={c.initials ? { color: c.accent || "#7D326D" } : undefined}>{c.role_label}</div>
+              <div className="contact-name">{c.name}</div>
+            </div>
+          </div>
+          {c.email && <div className="contact-row"><i className="fa-solid fa-envelope" /> {c.email}</div>}
+          {c.phone && <div className="contact-row"><i className="fa-solid fa-phone" /> {c.phone}</div>}
+          {c.action_label && <div className="contact-row"><i className={"fa-solid " + (c.action_icon || "fa-arrow-right")} /> {c.action_label}</div>}
         </div>
-        <div className="contact-row"><i className="fa-solid fa-envelope" /> julie.vermeulen@popay.com</div>
-        <div className="contact-row"><i className="fa-solid fa-phone" /> +32 2 555 01 22</div>
-        <div className="contact-row"><i className="fa-solid fa-calendar" /> Réserver un point de suivi</div>
-      </div>
-      <div className="contact-card">
-        <div className="contact-head">
-          <span className="contact-ic"><i className="fa-solid fa-headset" /></span>
-          <div><div className="contact-role">Support Popay</div><div className="contact-name">Équipe support</div></div>
-        </div>
-        <div className="contact-row"><i className="fa-solid fa-envelope" /> support@popay.com</div>
-        <div className="contact-row"><i className="fa-solid fa-phone" /> +32 2 555 09 00</div>
-        <div className="contact-row"><i className="fa-solid fa-life-ring" /> Ouvrir un ticket</div>
-      </div>
+      ))}
     </div>
 
     {/* Customer key contacts (4 fixed roles, editable) */}
@@ -944,23 +1082,271 @@ function Contacts() {
 }
 
 /* ── Settings ─────────────────────────────────────────────────────────── */
-function Settings() {
+// Accent swatches (Personnalisation) + module configuration tree (ported from
+// the design prototype). Values persist inside the free-form settings JSON.
+const ACCENTS = ["#009DC5", "#7D326D", "#E57146", "#5C8A1E", "#1D171A"];
+type CfgOpt = { id: string; label: string; desc: string; type: "toggle" | "lov"; values?: string[]; def?: string | boolean; advanced?: boolean };
+type CfgFeat = { key: string; label: string; options: CfgOpt[] };
+type CfgMod = { key: string; name: string; icon: string; features: CfgFeat[] };
+const CFGTREE: CfgMod[] = [
+  { key: "payroll", name: "Paie", icon: "fa-money-check-dollar", features: [
+    { key: "payslip", label: "Bulletins de paie", options: [
+      { id: "lang", label: "Langue du bulletin", desc: "Langue de génération des bulletins.", type: "lov", values: ["Selon l'employé", "English", "Français", "Nederlands"], advanced: true },
+      { id: "template", label: "Modèle de mise en page", desc: "Niveau de détail affiché sur chaque bulletin.", type: "lov", values: ["Standard", "Détaillé", "Compact"] },
+      { id: "distribute", label: "Publication auto sur le portail", desc: "Diffuse automatiquement les bulletins dans le self-service employé.", type: "toggle", def: true } ] },
+    { key: "runs", label: "Cycles de paie", options: [
+      { id: "freq", label: "Fréquence de paie", desc: "Fréquence de génération d'un cycle de paie.", type: "lov", values: ["Mensuelle", "Toutes les 4 semaines", "Bimensuelle"] },
+      { id: "payday", label: "Jour de paie", desc: "Quand les salaires nets sont versés.", type: "lov", values: ["Dernier jour ouvré", "Le 25", "Le 1er du mois suivant"], advanced: true },
+      { id: "thirteenth", label: "13e mois", desc: "Inclure un 13e salaire de fin d'année.", type: "toggle", def: true } ] },
+    { key: "comp", label: "Conformité", options: [
+      { id: "secretariat", label: "Organisme social", desc: "Organisme qui traite vos déclarations légales.", type: "lov", values: ["CNSS", "IPRES", "CSS"], advanced: true },
+      { id: "autofile", label: "Déclarations automatiques", desc: "Soumet automatiquement les déclarations légales.", type: "toggle", def: true } ] } ] },
+  { key: "docs", name: "Documents", icon: "fa-folder", features: [
+    { key: "storage", label: "Stockage & conservation", options: [
+      { id: "retention", label: "Durée de conservation", desc: "Durée de conservation des documents avant effacement.", type: "lov", values: ["5 ans", "7 ans", "10 ans"], def: "7 ans", advanced: true },
+      { id: "vault", label: "Coffre documentaire employé", desc: "Donne à chaque employé un espace documentaire personnel.", type: "toggle", def: true } ] },
+    { key: "esign", label: "Signature électronique", options: [
+      { id: "require", label: "Signature électronique requise", desc: "Les contrats doivent être signés électroniquement avant activation.", type: "toggle" },
+      { id: "provider", label: "Fournisseur de signature", desc: "Service utilisé pour les signatures électroniques.", type: "lov", values: ["Popay Sign", "DocuSign", "Adobe Sign"], advanced: true } ] } ] },
+  { key: "time", name: "Temps & présences", icon: "fa-business-time", features: [
+    { key: "attendance", label: "Présences", options: [
+      { id: "workweek", label: "Semaine de travail", desc: "Jours travaillés standard.", type: "lov", values: ["Lun–Ven", "Lun–Sam", "Personnalisé"] },
+      { id: "ot", label: "Heures supp. au-delà de", desc: "Seuil hebdomadaire avant heures supplémentaires.", type: "lov", values: ["40 h / semaine", "44 h / semaine"] } ] } ] },
+  { key: "leave", name: "Congés & absences", icon: "fa-umbrella-beach", features: [
+    { key: "policy", label: "Politique de congés", options: [
+      { id: "yearStart", label: "Début de l'année de congés", desc: "Début de l'année d'acquisition.", type: "lov", values: ["1er janvier", "Anniversaire de souscription"] },
+      { id: "days", label: "Jours annuels par défaut", desc: "Jours légaux plus jours extra-légaux.", type: "lov", values: ["20", "25", "30"], def: "25" },
+      { id: "approval", label: "Validation manager", desc: "Exige la validation des congés par un manager.", type: "toggle", def: true } ] } ] },
+  { key: "recruit", name: "Recruit", icon: "fa-user-plus", features: [
+    { key: "pipeline", label: "Pipeline", options: [
+      { id: "careers", label: "Page carrières publique", desc: "Publie les postes sur une page publique.", type: "toggle", def: true },
+      { id: "stages", label: "Étapes du pipeline", desc: "Profondeur du pipeline de recrutement.", type: "lov", values: ["Simple", "Standard", "Détaillé"], def: "Standard" } ] } ] },
+  { key: "perform", name: "Perform", icon: "fa-arrow-trend-up", features: [
+    { key: "reviews", label: "Entretiens", options: [
+      { id: "cycle", label: "Cycle d'entretiens", desc: "Fréquence des entretiens.", type: "lov", values: ["Annuel", "Semestriel", "Trimestriel"] },
+      { id: "self", label: "Auto-évaluation", desc: "Permet aux employés de s'auto-évaluer.", type: "toggle", def: true } ] } ] },
+  { key: "reports", name: "Reporting & analytics", icon: "fa-chart-column", features: [
+    { key: "defaults", label: "Valeurs par défaut", options: [
+      { id: "currency", label: "Devise par défaut", desc: "Devise utilisée dans les rapports.", type: "lov", values: ["XOF", "EUR", "USD"] },
+      { id: "fy", label: "Début d'exercice fiscal", desc: "Premier mois de l'exercice fiscal.", type: "lov", values: ["Janvier", "Avril", "Juillet"] } ] } ] },
+];
+
+function Settings({ onNav }: { onNav: (s: string) => void }) {
   const { t } = useI18n(); const Z = t.cz; const toast = useToast();
   const { data } = useSectionData("CZ_SETTINGS_GET");
-  const [form, setForm] = useState<any>({ lang: "fr", accent: "#009DC5", notify_invoices: true });
-  useEffect(() => { if (data?.settings) { try { setForm({ ...form, ...JSON.parse(data.settings) }); } catch { /* */ } } /* eslint-disable-next-line */ }, [data]);
-  async function save() {
-    const r = await api.execute("CZ_SETTINGS_SAVE", form);
-    if (r.status === 200) toast.show(Z.saved, "success"); else toast.show(r.data?.message || t.err5xx, "error");
+  const [form, setForm] = useState<any>({});
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({ payroll: true });
+  const [selMod, setSelMod] = useState("payroll");
+  const [selFeat, setSelFeat] = useState("payslip");
+  const [logoSrc, setLogoSrc] = useState<string | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const logoInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (data?.settings) { try { setForm(JSON.parse(data.settings) || {}); setDirty(false); } catch { /* */ } }
+  }, [data]);
+
+  // Company logo lives in the real Popay store (ppy_doc_company_prefs).
+  useEffect(() => {
+    api.execute("CZ_LOGO_GET").then((r) => {
+      if (r.status === 200 && r.data?.has_logo) {
+        const b64 = String(r.data.content_b64 || "").replace(/\s/g, ""); // strip MIME line breaks
+        setLogoSrc(`data:${r.data.mime};base64,${b64}`);
+      }
+    });
+  }, []);
+
+  // Resize client-side (keeps the base64 small) then persist to Popay.
+  function onLogoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (e.target) e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const max = 240;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/png");
+        const b64 = dataUrl.split(",")[1] || "";
+        setLogoBusy(true);
+        const r = await api.execute("CZ_LOGO_SAVE", { content_b64: b64, mime: "image/png", filename: file.name });
+        setLogoBusy(false);
+        if (r.status === 200) { setLogoSrc(dataUrl); toast.show(Z.saved, "success"); }
+        else toast.show(r.data?.message || t.err5xx, "error");
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   }
+
+  // Changes are staged locally; persisted explicitly via the Save button.
+  function patch(next: any) { setForm(next); setDirty(true); }
+  async function save() {
+    setSaving(true);
+    const r = await api.execute("CZ_SETTINGS_SAVE", form);
+    setSaving(false);
+    if (r.status === 200) { toast.show(Z.saved, "success"); setDirty(false); }
+    else toast.show(r.data?.message || t.err5xx, "error");
+  }
+  const set = (k: string, v: any) => {
+    const next = { ...form, [k]: v };
+    patch(next);
+    // Live preview for personalisation keys.
+    if (k === "accent" || k === "font" || k === "textsize") {
+      applyTheme({ accent: next.accent, font: next.font, textsize: next.textsize });
+    }
+  };
+  const val = (k: string, dflt: any) => (form[k] === undefined ? dflt : form[k]);
+
+  // module config values live under form.modcfg["mod.feat.opt"]
+  const mc = form.modcfg || {};
+  const cfgKey = (o: string) => `${selMod}.${selFeat}.${o}`;
+  function setCfg(optId: string, v: any) { patch({ ...form, modcfg: { ...mc, [cfgKey(optId)]: v } }); }
+  const cfgVal = (o: CfgOpt) => { const k = cfgKey(o.id); return mc[k] !== undefined ? mc[k] : o.def; };
+
+  const curMod = CFGTREE.find((m) => m.key === selMod)!;
+  const curFeat = curMod.features.find((f) => f.key === selFeat) || curMod.features[0];
+
   return (<>
     <H>{Z.settingsTitle}</H>
-    <div className="cz-card"><h3>{Z.settingsTitle}</h3>
-      <div className="field"><label>Langue par défaut</label>
-        <select className="wz-select" value={form.lang} onChange={(e) => setForm({ ...form, lang: e.target.value })}><option value="fr">Français</option><option value="en">English</option></select></div>
-      <div className="field"><label>Couleur d'accent</label><input className="wz-input" value={form.accent} onChange={(e) => setForm({ ...form, accent: e.target.value })} /></div>
-      <label className="rolechk"><input type="checkbox" checked={!!form.notify_invoices} onChange={(e) => setForm({ ...form, notify_invoices: e.target.checked })} /> Rappels de facture</label>
-      <div style={{ marginTop: 16 }}><button className="btn-sm primary" onClick={save}>{Z.save}</button></div>
+    <p className="cz-intro" style={{ maxWidth: 620 }}>
+      Les paramètres de l'application et les personnalisations choisies lors de votre souscription. Modifiez puis enregistrez vos changements.
+    </p>
+
+    <div className="set-grid">
+      {/* Localisation */}
+      <div className="set-card">
+        <div className="h"><i className="fa-solid fa-globe" />Localisation</div>
+        <div className="field"><label>Langue de l'espace</label>
+          <select className="wz-select" value={val("lang", "fr")} onChange={(e) => set("lang", e.target.value)}>
+            <option value="en">English</option><option value="fr">Français</option><option value="nl">Nederlands</option><option value="de">Deutsch</option>
+          </select></div>
+        <div className="field"><label>Région &amp; formats</label>
+          <select className="wz-select" value={val("locale", "sn")} onChange={(e) => set("locale", e.target.value)}>
+            <option value="sn">Sénégal (XOF, jj/mm/aaaa)</option><option value="ma">Maroc (MAD)</option><option value="fr">France (€)</option>
+          </select></div>
+        <div><label style={{ display: "block", fontWeight: 600, fontSize: 12, fontFamily: "var(--font-display)", color: "var(--gray-700)", marginBottom: 6 }}>Pays fiscal</label>
+          <div className="set-locked"><i className="fa-solid fa-lock" /> Sénégal — défini à la souscription, contactez-nous pour changer</div></div>
+      </div>
+
+      {/* Personnalisation */}
+      <div className="set-card">
+        <div className="h"><i className="fa-solid fa-palette" />Personnalisation</div>
+        <div className="field"><label>Couleur d'accent</label>
+          <div className="accents">
+            {ACCENTS.map((c) => {
+              const on = (val("accent", "#009DC5") || "").toLowerCase() === c.toLowerCase();
+              return <div key={c} className="accent-sw" style={{ background: c, borderColor: on ? "var(--near-black)" : "transparent" }} onClick={() => set("accent", c)}>{on && <i className="fa-solid fa-check" />}</div>;
+            })}
+            <label className="accent-pick" title="Couleur personnalisée">
+              <i className="fa-solid fa-eye-dropper" />
+              <input type="color" value={val("accent", "#009DC5")} onChange={(e) => set("accent", e.target.value)} />
+            </label>
+          </div>
+          <div className="set-hint">Le contraste est ajusté automatiquement pour rester lisible.</div>
+        </div>
+        <div className="field"><label>Police d'interface</label>
+          <select className="wz-select" value={val("font", "poppins")} onChange={(e) => set("font", e.target.value)}>
+            {Object.keys(FONT_STACKS).map((k) => <option key={k} value={k}>{FONT_LABELS[k]}</option>)}
+          </select></div>
+        <div className="field"><label>Taille du texte</label>
+          <div className="seg">
+            {Object.keys(TEXTSIZE_ZOOM).map((k) => (
+              <button key={k} type="button" className={"seg-btn" + (val("textsize", "normal") === k ? " on" : "")} onClick={() => set("textsize", k)}>{TEXTSIZE_LABELS[k]}</button>
+            ))}
+          </div></div>
+        <div className="field"><label>Modèle de bulletin</label>
+          <select className="wz-select" value={val("payslip", "standard")} onChange={(e) => set("payslip", e.target.value)}>
+            <option value="standard">Standard</option><option value="detailed">Détail complet</option><option value="compact">Compact</option>
+          </select></div>
+        <div><label style={{ display: "block", fontWeight: 600, fontSize: 12, fontFamily: "var(--font-display)", color: "var(--gray-700)", marginBottom: 6 }}>Logo de la société</label>
+          <div className="set-dash">
+            <img src={logoSrc || "./assets/popay-logo-color.png"} />
+            <span>Affiché sur les bulletins &amp; le portail</span>
+            <input ref={logoInput} type="file" accept="image/*" style={{ display: "none" }} onChange={onLogoFile} />
+            <button disabled={logoBusy} onClick={() => logoInput.current?.click()}>{logoBusy ? "…" : "Remplacer"}</button>
+          </div></div>
+      </div>
+
+      {/* Accès & notifications */}
+      <div className="set-card">
+        <div className="h"><i className="fa-solid fa-users" />Accès &amp; notifications</div>
+        {[
+          { k: "self_service", b: "Portail self-service employé", s: "Les employés consultent leurs bulletins & demandent des congés", d: true },
+          { k: "twofa", b: "Double authentification (2FA)", s: "Obligatoire pour tous les administrateurs", d: false },
+          { k: "notify_invoices", b: "Rappels de factures impayées", s: "Alertes email & in-app pour les factures dues et en retard", d: true },
+        ].map((row) => (
+          <div className="set-row" key={row.k}>
+            <div style={{ flex: 1 }}><b>{row.b}</b><span>{row.s}</span></div>
+            <span className={"sw" + (val(row.k, row.d) ? " on" : "")} onClick={() => set(row.k, !val(row.k, row.d))}><i /></span>
+          </div>
+        ))}
+        <div style={{ paddingTop: 16 }}><label>Notifications de facturation</label>
+          <select className="wz-select" value={val("notify", "all")} onChange={(e) => set("notify", e.target.value)}>
+            <option value="all">Tous les administrateurs</option><option value="billing">Rôle Facturation uniquement</option><option value="me">Moi uniquement</option>
+          </select></div>
+      </div>
+    </div>
+
+    {/* Configuration des modules (master-detail) */}
+    <div className="cfg-seclabel">Configuration des modules</div>
+    <p className="cfg-intro">
+      Configuration &amp; personnalisation de chaque module actif — en grande partie définie lors de votre souscription.
+      Parcourez par module et fonction. Pour activer ou désactiver des modules, allez dans{" "}
+      <button className="cz-linkblue" style={{ display: "inline", verticalAlign: "baseline" }} onClick={() => onNav("options")}>Options &amp; add-ons</button>.
+    </p>
+    <div className="cfg-wrap">
+      <div className="cfg-tree">
+        {CFGTREE.map((m) => (
+          <div key={m.key}>
+            <button className="cfg-mod" onClick={() => setExpanded({ ...expanded, [m.key]: !expanded[m.key] })}>
+              <i className={"fa-solid caret " + (expanded[m.key] ? "fa-chevron-down" : "fa-chevron-right")} />
+              <i className={"fa-solid mic " + m.icon} />
+              <span className="nm">{m.name}</span>
+            </button>
+            {expanded[m.key] && m.features.map((f) => (
+              <button key={f.key} className={"cfg-feat" + (selMod === m.key && selFeat === f.key ? " on" : "")}
+                onClick={() => { setSelMod(m.key); setSelFeat(f.key); }}>{f.label}</button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="cfg-detail">
+        <div className="cfg-crumb">{curMod.name} <i className="fa-solid fa-chevron-right chev" /> <span className="cur">{curFeat.label}</span></div>
+        {curFeat.options.map((o) => (
+          <div className="cfg-frow" key={o.id}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="lbl"><b>{o.label}</b>{o.advanced && <button className="adv" onClick={() => toast.show(t.soon, "info")}><i className="fa-solid fa-gear" style={{ fontSize: 10 }} /> Avancé</button>}</div>
+              <div className="desc">{o.desc}</div>
+            </div>
+            <div className="ctl">
+              {o.type === "toggle"
+                ? <span className={"sw" + (cfgVal(o) ? " on" : "")} onClick={() => setCfg(o.id, !cfgVal(o))}><i /></span>
+                : <select className="wz-select" value={String(cfgVal(o) ?? (o.values ? o.values[0] : ""))} onChange={(e) => setCfg(o.id, e.target.value)}>
+                    {(o.values || []).map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* Explicit save */}
+    <div className="set-savebar">
+      {dirty && <span className="set-dirty"><i className="fa-solid fa-circle" /> {Z.unsaved || "Modifications non enregistrées"}</span>}
+      <button className="btn-sm primary" disabled={!dirty || saving} onClick={save}>
+        {saving
+          ? <><i className="fa-solid fa-spinner fa-spin" /> {Z.saving || "Enregistrement…"}</>
+          : <><i className="fa-solid fa-floppy-disk" /> {Z.saveChanges || "Enregistrer les modifications"}</>}
+      </button>
     </div>
   </>);
 }

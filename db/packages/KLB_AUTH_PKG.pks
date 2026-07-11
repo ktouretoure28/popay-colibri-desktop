@@ -57,6 +57,7 @@ create or replace package klb_auth_pkg as
   , p_auth_id   out number
   , p_status    out varchar2
   , p_message   out varchar2
+  , p_force_2fa boolean default false   -- DEV: force the OTP challenge on demand
   );
 
 end klb_auth_pkg;

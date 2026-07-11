@@ -4,6 +4,9 @@
 --------------------------------------------------------------------------------
 create or replace package body klb_clientzone_pkg as
 
+  c_base    constant varchar2(32) := '[COLIBRI]';           -- base responsibility
+  c_pref    constant varchar2(32) := 'KLB_DEFAULT_COMPANY'; -- default-company preference
+
   procedure write_status(p_status varchar2, p_message varchar2) is
   begin
     apex_json.open_object;
@@ -11,6 +14,88 @@ create or replace package body klb_clientzone_pkg as
     apex_json.write('message', p_message);
     apex_json.close_object;
   end write_status;
+
+  -- ── Multi-company helpers ──────────────────────────────────────────────
+  function has_colibri(p_user_id number, p_comp_id number) return boolean is
+    l_cnt pls_integer;
+  begin
+    select count(*) into l_cnt
+      from ppy_apex_sec_user_resp_t     ur
+      join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+      join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+      join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+     where ur.user_id = p_user_id
+       and pp.comp_id = p_comp_id
+       and rr.resp_name = c_base
+       and nvl(ur.active_flag, 'Y') = 'Y'
+       and nvl(up.active_flag, 'Y') = 'Y';
+    return l_cnt > 0;
+  end has_colibri;
+
+  function company_count(p_user_id number) return number is
+    l_n number;
+  begin
+    select count(distinct pp.comp_id) into l_n
+      from ppy_apex_sec_user_resp_t     ur
+      join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+      join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+      join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+     where ur.user_id = p_user_id
+       and rr.resp_name = c_base
+       and nvl(ur.active_flag, 'Y') = 'Y'
+       and nvl(up.active_flag, 'Y') = 'Y';
+    return l_n;
+  end company_count;
+
+  function first_company(p_user_id number) return number is
+    l_id number;
+  begin
+    select min(pp.comp_id) into l_id
+      from ppy_apex_sec_user_resp_t     ur
+      join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+      join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+      join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+     where ur.user_id = p_user_id
+       and rr.resp_name = c_base
+       and nvl(ur.active_flag, 'Y') = 'Y'
+       and nvl(up.active_flag, 'Y') = 'Y';
+    return l_id;
+  end first_company;
+
+  -- User's default company from the Popay preference (null if unset/unreadable).
+  function default_company(p_user_id number) return number is
+    l_id number;
+  begin
+    l_id := a0_preferences_pkg.get_active_prefs_number(
+              p_pref_code   => c_pref
+            , p_comp_id     => null
+            , p_user_id     => p_user_id
+            , p_emp_id      => null
+            , p_legislation => null);
+    return l_id;
+  exception
+    when others then return null;
+  end default_company;
+
+  function resolve_active_company(p_user_id number, p_req_comp_id number) return number is
+    l_def number;
+  begin
+    -- 1) explicit request (must be authorised)
+    if p_req_comp_id is not null and has_colibri(p_user_id, p_req_comp_id) then
+      return p_req_comp_id;
+    end if;
+    -- 2) stored default (must still be authorised)
+    l_def := default_company(p_user_id);
+    if l_def is not null and has_colibri(p_user_id, l_def) then
+      return l_def;
+    end if;
+    -- 3) single company -> transparent
+    if company_count(p_user_id) = 1 then
+      return first_company(p_user_id);
+    end if;
+    -- 4) ambiguous -> caller must ask the user to choose
+    return null;
+  end resolve_active_company;
 
   --------------------------------------------------------------------------
   function current_instance_id return number is
@@ -29,25 +114,64 @@ create or replace package body klb_clientzone_pkg as
   --------------------------------------------------------------------------
   procedure get_session(p_params clob, p_status out varchar2, p_message out varchar2) is
     l_instance number := current_instance_id;
+    l_accent   varchar2(32);
+    l_font     varchar2(32);
+    l_textsize varchar2(32);
   begin
     if l_instance is null then
       p_status := '404'; p_message := 'No instance for the connected account.';
       write_status(p_status, p_message); return;
     end if;
+    -- Personalisation (accent / font / text size) so the whole client zone can
+    -- theme itself for every user of the company, not just appadmin.
+    begin
+      select json_value(payload, '$.accent'),
+             json_value(payload, '$.font'),
+             json_value(payload, '$.textsize')
+        into l_accent, l_font, l_textsize
+        from klb_setting_t where instance_id = l_instance;
+    exception when no_data_found then l_accent := null; end;
+    -- User-level override (KLB_USER_THEME preference) WINS over the company
+    -- settings, per key.
+    declare
+      l_ujson varchar2(4000);
+    begin
+      l_ujson := a0_preferences_pkg.get_active_prefs_varchar(
+                   p_pref_code   => 'KLB_USER_THEME'
+                 , p_comp_id     => null
+                 , p_user_id     => klb_session_pkg.g_ctx_user_id
+                 , p_emp_id      => null
+                 , p_legislation => null);
+      if l_ujson is not null then
+        l_accent   := nvl(json_value(l_ujson, '$.accent'),   l_accent);
+        l_font     := nvl(json_value(l_ujson, '$.font'),     l_font);
+        l_textsize := nvl(json_value(l_ujson, '$.textsize'), l_textsize);
+      end if;
+    exception when others then null; end;
     p_status := '200';
     apex_json.open_object;
     apex_json.write('status', '200');
     apex_json.write('instance_id', l_instance);
     apex_json.write('email', klb_session_pkg.g_ctx_user_name);
     apex_json.write('company', klb_session_pkg.g_ctx_comp_name);
+    apex_json.write('comp_id', klb_session_pkg.g_ctx_comp_id);
+    apex_json.write('companies_count', company_count(klb_session_pkg.g_ctx_user_id));
+    if l_accent is not null then apex_json.write('accent', l_accent); end if;
+    if l_font is not null then apex_json.write('font', l_font); end if;
+    if l_textsize is not null then apex_json.write('textsize', l_textsize); end if;
     apex_json.open_array('roles');
-    -- Roles = the sub-responsibilities [COLIBRI][XXX] the user holds.
+    -- Roles = the sub-responsibilities [COLIBRI][XXX] the user holds
+    -- ON THE ACTIVE COMPANY (scoped by payroll -> comp_id).
     for r in (
       select distinct lower(regexp_replace(rr.resp_name, '^\[COLIBRI\]\[(.+)\]$', '\1')) role_code
-        from ppy_apex_sec_user_resp_t ur
-        join ppy_apex_sec_resp_t      rr on rr.resp_id = ur.resp_id
+        from ppy_apex_sec_user_resp_t     ur
+        join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+        join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+        join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
        where ur.user_id = klb_session_pkg.g_ctx_user_id
+         and pp.comp_id = klb_session_pkg.g_ctx_comp_id
          and nvl(ur.active_flag, 'Y') = 'Y'
+         and nvl(up.active_flag, 'Y') = 'Y'
          and rr.resp_name like '[COLIBRI][%'
        order by 1
     ) loop
@@ -422,6 +546,168 @@ create or replace package body klb_clientzone_pkg as
       p_status := '500'; p_message := 'Delete request error: ' || sqlerrm;
       write_status(p_status, p_message);
   end request_data_delete;
+
+  --------------------------------------------------------------------------
+  -- Companies the connected user may operate on, with the roles held on each
+  -- and the current default. Works WITHOUT an active company (user-level).
+  --------------------------------------------------------------------------
+  procedure get_my_companies(p_params clob, p_status out varchar2, p_message out varchar2) is
+    l_user number := klb_session_pkg.g_ctx_user_id;
+    l_def  number := default_company(l_user);
+  begin
+    p_status := '200';
+    apex_json.open_object;
+    apex_json.write('status', '200');
+    apex_json.write('count', company_count(l_user));
+    if l_def is not null then apex_json.write('default_comp_id', l_def); end if;
+    apex_json.write('active_comp_id', resolve_active_company(l_user, null));
+    -- User's default language (from the KLB_USER_THEME preference) so the app can
+    -- switch to it right after login.
+    declare
+      l_uj varchar2(4000); l_lang varchar2(16);
+    begin
+      l_uj := a0_preferences_pkg.get_active_prefs_varchar(
+                p_pref_code => 'KLB_USER_THEME', p_comp_id => null, p_user_id => l_user,
+                p_emp_id => null, p_legislation => null);
+      if l_uj is not null then l_lang := json_value(l_uj, '$.lang'); end if;
+      if l_lang is not null then apex_json.write('lang', l_lang); end if;
+    exception when others then null; end;
+    apex_json.open_array('companies');
+    for c in (
+      select pp.comp_id, max(cc.comp_name) comp_name
+        from ppy_apex_sec_user_resp_t     ur
+        join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+        join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+        join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+        join per_companies                cc on cc.comp_id = pp.comp_id
+       where ur.user_id = l_user
+         and rr.resp_name = c_base
+         and nvl(ur.active_flag, 'Y') = 'Y'
+         and nvl(up.active_flag, 'Y') = 'Y'
+       group by pp.comp_id
+       order by max(cc.comp_name)
+    ) loop
+      apex_json.open_object;
+      apex_json.write('comp_id', c.comp_id);
+      apex_json.write('comp_name', c.comp_name);
+      apex_json.write('is_default', l_def = c.comp_id);
+      apex_json.open_array('roles');
+      for r in (
+        select distinct lower(regexp_replace(rr.resp_name, '^\[COLIBRI\]\[(.+)\]$', '\1')) role_code
+          from ppy_apex_sec_user_resp_t     ur
+          join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+          join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+          join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+         where ur.user_id = l_user
+           and pp.comp_id = c.comp_id
+           and nvl(ur.active_flag, 'Y') = 'Y'
+           and nvl(up.active_flag, 'Y') = 'Y'
+           and rr.resp_name like '[COLIBRI][%'
+         order by 1
+      ) loop
+        apex_json.write(r.role_code);
+      end loop;
+      apex_json.close_array;
+      apex_json.close_object;
+    end loop;
+    apex_json.close_array;
+    apex_json.close_object;
+  exception
+    when others then
+      p_status := '500'; p_message := 'Companies error: ' || sqlerrm;
+      write_status(p_status, p_message);
+  end get_my_companies;
+
+  --------------------------------------------------------------------------
+  -- Persist the user's default company (preference KLB_DEFAULT_COMPANY).
+  -- Used by the first choice AND by the sidebar switcher.
+  --------------------------------------------------------------------------
+  procedure set_default_company(p_params clob, p_status out varchar2, p_message out varchar2) is
+    l_user number := klb_session_pkg.g_ctx_user_id;
+    l_comp number;
+    l_pk   number;
+  begin
+    apex_json.parse(p_params);
+    l_comp := apex_json.get_number('comp_id');
+    if l_comp is null then
+      p_status := '400'; p_message := 'comp_id is required.';
+      write_status(p_status, p_message); return;
+    end if;
+    if not has_colibri(l_user, l_comp) then
+      p_status := '403'; p_message := 'You have no access to this company.';
+      write_status(p_status, p_message); return;
+    end if;
+    a0_preferences_pkg.set_preference(
+      p_pref_code   => c_pref
+    , p_comp_id     => null
+    , p_user_id     => l_user
+    , p_emp_id      => null
+    , p_legislation => null
+    , p_prefs_value => to_char(l_comp));
+    commit;
+    p_status := '200';
+    apex_json.open_object;
+    apex_json.write('status', '200');
+    apex_json.write('default_comp_id', l_comp);
+    apex_json.close_object;
+  exception
+    when others then
+      rollback;
+      p_status := '500'; p_message := 'Set default company error: ' || sqlerrm;
+      write_status(p_status, p_message);
+  end set_default_company;
+
+  --------------------------------------------------------------------------
+  -- Popay contacts for the connected company's legislation (fallback DEFAULT).
+  --------------------------------------------------------------------------
+  procedure get_popay_contacts(p_params clob, p_status out varchar2, p_message out varchar2) is
+    l_instance number := current_instance_id;
+    l_leg      klb_instance_t.legislation%type;
+    l_use_leg  varchar2(32);
+    l_cnt      pls_integer;
+  begin
+    if l_instance is null then
+      p_status := '404'; p_message := 'No instance for the connected account.';
+      write_status(p_status, p_message); return;
+    end if;
+    select legislation into l_leg from klb_instance_t where instance_id = l_instance;
+    -- Use the legislation rows if any, else fall back to DEFAULT.
+    select count(*) into l_cnt from klb_popay_contact_t
+     where legislation = l_leg and nvl(active_flag, 'Y') = 'Y';
+    l_use_leg := case when l_cnt > 0 then l_leg else 'DEFAULT' end;
+
+    p_status := '200';
+    apex_json.open_object;
+    apex_json.write('status', '200');
+    apex_json.write('legislation', l_leg);
+    apex_json.open_array('contacts');
+    for c in (
+      select contact_type, role_label, name, email, phone, action_label, action_icon,
+             initials, accent, icon
+        from klb_popay_contact_t
+       where legislation = l_use_leg and nvl(active_flag, 'Y') = 'Y'
+       order by display_order, contact_type
+    ) loop
+      apex_json.open_object;
+      apex_json.write('contact_type', c.contact_type);
+      apex_json.write('role_label', c.role_label);
+      apex_json.write('name', c.name);
+      apex_json.write('email', c.email);
+      apex_json.write('phone', c.phone);
+      apex_json.write('action_label', c.action_label);
+      apex_json.write('action_icon', c.action_icon);
+      if c.initials is not null then apex_json.write('initials', c.initials); end if;
+      if c.accent is not null then apex_json.write('accent', c.accent); end if;
+      if c.icon is not null then apex_json.write('icon', c.icon); end if;
+      apex_json.close_object;
+    end loop;
+    apex_json.close_array;
+    apex_json.close_object;
+  exception
+    when others then
+      p_status := '500'; p_message := 'Popay contacts error: ' || sqlerrm;
+      write_status(p_status, p_message);
+  end get_popay_contacts;
 
 end klb_clientzone_pkg;
 /

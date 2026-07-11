@@ -309,6 +309,7 @@ create or replace package body klb_auth_pkg as
   , p_auth_id   out number
   , p_status    out varchar2
   , p_message   out varchar2
+  , p_force_2fa boolean default false
   ) is
     l_fail        pls_integer;
     l_ok          boolean;
@@ -373,7 +374,10 @@ create or replace package body klb_auth_pkg as
     -- 5) 2FA branch: when enabled, send an OTP and return a challenge instead
     --    of the JWT. The access/refresh tokens are issued only after the OTP
     --    is verified (POST auth/otp -> KLB_OTP_PKG.verify_otp).
-    if klb_otp_pkg.is_mfa_enabled(p_user_id => l_user_id, p_comp_id => l_comp_id) then
+    -- OTP is requested ONLY when explicitly forced (DEV checkbox). The company
+    -- policy (is_mfa_enabled) is kept in code but dormant for now — re-enable by
+    -- restoring the "or klb_otp_pkg.is_mfa_enabled(...)" condition below.
+    if p_force_2fa then
       p_status := '200';
       klb_otp_pkg.start_challenge(p_auth_id);
       return;

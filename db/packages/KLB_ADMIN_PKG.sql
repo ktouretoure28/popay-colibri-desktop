@@ -88,9 +88,17 @@ create or replace package body klb_admin_pkg as
       apex_json.open_object;
       apex_json.write('email', u.email);
       apex_json.open_array('roles');
-      for r in (select lower(regexp_replace(rr.resp_name, '^\[COLIBRI\]\[(.+)\]$', '\1')) role_code
-                  from ppy_apex_sec_user_resp_t ur join ppy_apex_sec_resp_t rr on rr.resp_id = ur.resp_id
-                 where ur.user_id = u.user_id and nvl(ur.active_flag, 'Y') = 'Y'
+      -- Roles held ON THE ACTIVE COMPANY only, de-duplicated (a resp may be
+      -- granted via several payrolls of the same company).
+      for r in (select distinct lower(regexp_replace(rr.resp_name, '^\[COLIBRI\]\[(.+)\]$', '\1')) role_code
+                  from ppy_apex_sec_user_resp_t     ur
+                  join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+                  join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+                  join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+                 where ur.user_id = u.user_id
+                   and pp.comp_id = l_comp
+                   and nvl(ur.active_flag, 'Y') = 'Y'
+                   and nvl(up.active_flag, 'Y') = 'Y'
                    and rr.resp_name like '[COLIBRI][%' order by 1) loop
         apex_json.write(r.role_code);
       end loop;

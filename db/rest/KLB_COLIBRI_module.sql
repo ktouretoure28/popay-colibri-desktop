@@ -36,18 +36,19 @@ begin
       p_source_type => 'plsql/block', p_mimes_allowed => 'application/json',
       p_source =>
 'declare
-  l_email varchar2(4000); l_password varchar2(4000);
+  l_email varchar2(4000); l_password varchar2(4000); l_force boolean;
   l_auth_id number; l_status varchar2(40); l_message varchar2(4000);
 begin
   apex_json.parse(:body_text);
   l_email    := apex_json.get_varchar2(p_path => ''email'');
   l_password := apex_json.get_varchar2(p_path => ''password'');
+  l_force    := nvl(apex_json.get_boolean(p_path => ''force_2fa''), false);
   if l_email is null or l_password is null then
     klb_auth_pkg.generate_error(p_err_msg => ''E-mail and password are required.'');
     :status_code := 400; return;
   end if;
   klb_auth_pkg.authentifier(p_email => l_email, p_password => l_password,
-    p_auth_id => l_auth_id, p_status => l_status, p_message => l_message);
+    p_auth_id => l_auth_id, p_status => l_status, p_message => l_message, p_force_2fa => l_force);
   :status_code := nvl(l_status, ''200'');
 exception when others then klb_auth_pkg.generate_error(sqlerrm); :status_code := 500;
 end;');

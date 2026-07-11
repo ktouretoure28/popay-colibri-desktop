@@ -35,6 +35,8 @@ begin
   reg('ONB_TASK_LIST',   'SECURED', null, 'Guided tasks - list');
   reg('ONB_TASK_GET',    'SECURED', null, 'Guided tasks - get');
   reg('ONB_TASK_SAVE',   'SECURED', null, 'Guided tasks - save');
+  reg('CZ_MY_COMPANIES',       'SECURED', null, 'Multi-company - companies of the connected user');
+  reg('CZ_SET_DEFAULT_COMPANY','SECURED', null, 'Multi-company - set default company preference');
   reg('CZ_SESSION',      'SECURED', null, 'Client Zone - session + roles');
   reg('CZ_OVERVIEW',     'SECURED', null, 'Client Zone - overview');
 
@@ -66,7 +68,11 @@ begin
   reg('CZ_SETTINGS_GET', 'SECURED', '[COLIBRI][APPADMIN]', 'Client Zone - settings (read)');
   reg('CZ_SETTINGS_SAVE','SECURED', '[COLIBRI][APPADMIN]', 'Client Zone - settings (save)');
   reg('CZ_CONTACT_LIST', 'SECURED', null, 'Client Zone - key contacts (read, any [COLIBRI])');
+  reg('CZ_POPAY_CONTACTS','SECURED', null, 'Client Zone - Popay contacts by legislation');
   reg('CZ_CONTACT_SAVE', 'SECURED', '[COLIBRI][APPADMIN]', 'Client Zone - key contact (save)');
+  reg('CZ_LOGO_GET',     'SECURED', null, 'Client Zone - company logo (read, any [COLIBRI])');
+  reg('CZ_LOGO_SAVE',    'SECURED', '[COLIBRI][APPADMIN]', 'Client Zone - company logo (save)');
+  reg('CZ_MYTHEME_SET',  'SECURED', null, 'Client Zone - per-user look override (any [COLIBRI])');
 
   commit;
   dbms_output.put_line('[klb-registry] seeded.');

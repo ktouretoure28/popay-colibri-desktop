@@ -27,6 +27,7 @@ prompt ============================================================
 @@tables/KLB_MODULE_T.sql
 @@tables/KLB_MODULE_LEG_T.sql
 @@tables/KLB_LEGISLATION_T.sql
+@@tables/KLB_POPAY_CONTACT_T.sql
 
 prompt == Sequences (numeric PKs)
 @@tables/KLB_SEQUENCES.sql
@@ -108,6 +109,8 @@ prompt ============================================================
 @@setup/KLB_MODULE_SEED.sql
 @@setup/KLB_MODULE_PROTO_TEXTS.sql
 @@setup/KLB_LEGISLATION_SEED.sql
+@@setup/KLB_POPAY_CONTACT_SEED.sql
+@@setup/KLB_PREFERENCE_SEED.sql
 -- (per-legislation rows are managed manually; see setup/KLB_MODULE_LEG_SN_SEED.sql for an example)
 
 prompt ============================================================

@@ -28,6 +28,7 @@ declare
     , t_row('KLB_MODULE_T',           'KLB_MODULE_SEQ')
     , t_row('KLB_MODULE_LEG_T',       'KLB_MODULE_LEG_SEQ')
     , t_row('KLB_LEGISLATION_T',      'KLB_LEGISLATION_SEQ')
+    , t_row('KLB_POPAY_CONTACT_T',    'KLB_POPAY_CONTACT_SEQ')
     , t_row('KLB_API_REGISTRY_T',     null)   -- natural PK (procedure_name): no sequence
   );
   l_api_name varchar2(128);

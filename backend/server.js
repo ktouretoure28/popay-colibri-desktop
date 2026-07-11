@@ -113,7 +113,7 @@ async function handleLogin(req, res) {
 
   let r;
   try {
-    r = await ords.login(email, password);
+    r = await ords.login(email, password, body.force_2fa === true || body.force_2fa === "true");
   } catch (err) {
     return sendJson(res, 502, { status: "502", message: "Authentication service unreachable (ORDS).", detail: String(err.message || err) });
   }
@@ -131,7 +131,8 @@ async function handleLogin(req, res) {
   // Normal branch: token issued.
   if (r.statusCode === 200 && j.token) {
     const sid = sessions.create(j);
-    return sendJson(res, 200, { status: "200", user: j.user || null, session: sid });
+    const comp = await resolveCompanies(sid);
+    return sendJson(res, 200, withCompanyHints({ status: "200", user: j.user || null, session: sid }, comp));
   }
 
   const code = r.statusCode || 500;
@@ -165,7 +166,8 @@ async function handleOtp(req, res) {
   if (r.statusCode === 200 && j.token) {
     sessions.destroyPending(body.pending);
     const sid = sessions.create(j);
-    return sendJson(res, 200, { status: "200", user: j.user || null, session: sid });
+    const comp = await resolveCompanies(sid);
+    return sendJson(res, 200, withCompanyHints({ status: "200", user: j.user || null, session: sid }, comp));
   }
   const code2 = r.statusCode || 500;
   return sendJson(res, code2, { status: String(code2), message: j.message || "Verification failed." });
@@ -181,7 +183,7 @@ function handleLogout(req, res) {
 function handleMe(req, res) {
   const s = sessions.get(req.headers["x-session"]);
   if (!s) return sendJson(res, 401, { status: "401", message: "Session expired." });
-  return sendJson(res, 200, { status: "200", user: s.user });
+  return sendJson(res, 200, { status: "200", user: s.user, lang: s.lang || null });
 }
 
 /* ── Public dispatcher passthrough (generic, token-less) ───────────────── */
@@ -212,15 +214,50 @@ async function runProcedure(sid, procedure, params) {
   const s = sessions.get(sid);
   if (!s) return { authError: true };
 
-  let r = await ords.execute(procedure, params, s.token);
+  // Multi-company: inject the session's ACTIVE company as a reserved key the
+  // secured dispatcher reads. The token stays company-agnostic.
+  const p = (s.activeCompId !== null && s.activeCompId !== undefined)
+    ? Object.assign({}, params, { _comp_id: s.activeCompId })
+    : params;
+
+  let r = await ords.execute(procedure, p, s.token);
   if (r.statusCode === 401 && s.refreshToken) {
     const rf = await ords.refresh(s.refreshToken);
     if (rf.statusCode === 200 && rf.json && rf.json.token) {
       sessions.updateToken(sid, rf.json.token, rf.json.expires_in);
-      r = await ords.execute(procedure, params, rf.json.token);
+      r = await ords.execute(procedure, p, rf.json.token);
     }
   }
   return { authError: false, r };
+}
+
+// Resolve the user's companies right after login and set the active company
+// when it can be determined (default preference or a single company). Returns
+// the CZ_MY_COMPANIES payload (or null on failure).
+async function resolveCompanies(sid) {
+  try {
+    const rc = await runProcedure(sid, "CZ_MY_COMPANIES", {});
+    if (rc.authError || !rc.r || rc.r.statusCode !== 200) return null;
+    const j = rc.r.json || {};
+    if (j.active_comp_id !== null && j.active_comp_id !== undefined) {
+      sessions.setActiveComp(sid, j.active_comp_id);
+    }
+    const s = sessions.get(sid);
+    if (s && j.lang) s.lang = j.lang; // user's default language (applied on login)
+    return j;
+  } catch (_) {
+    return null;
+  }
+}
+
+// Attach the multi-company hints to a login/otp success payload.
+function withCompanyHints(out, comp) {
+  if (!comp) return out;
+  out.companies_count = comp.count;
+  out.active_comp_id = (comp.active_comp_id === undefined) ? null : comp.active_comp_id;
+  out.company_choice_required = (comp.count > 1 && (comp.active_comp_id === null || comp.active_comp_id === undefined));
+  out.lang = comp.lang || null; // user's default language
+  return out;
 }
 
 async function handleExecute(req, res) {
@@ -243,8 +280,65 @@ async function handleExecute(req, res) {
   } catch (err) {
     return sendJson(res, 502, { status: "502", message: "ORDS service unreachable.", detail: String(err.message || err) });
   }
+  // Keep the session's cached language in sync when the user changes it.
+  if (String(body.procedure).toUpperCase() === "CZ_MYTHEME_SET" && body.params && body.params.lang && out.r && out.r.statusCode === 200) {
+    const s = sessions.get(sid); if (s) s.lang = body.params.lang;
+  }
   if (out.authError) {
     return sendJson(res, 401, { status: "401", message: "Session expired." });
+  }
+  return sendJson(res, out.r.statusCode || 500, out.r.json || { status: String(out.r.statusCode || 500) });
+}
+
+/* ── Multi-company routes ──────────────────────────────────────────────── */
+
+// GET /api/companies -> the companies the user may operate on (+ default/active).
+async function handleCompanies(req, res) {
+  const sid = req.headers["x-session"];
+  if (!sessions.get(sid)) {
+    return sendJson(res, 401, { status: "401", message: "Session expired." });
+  }
+  let out;
+  try {
+    out = await runProcedure(sid, "CZ_MY_COMPANIES", {});
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "ORDS service unreachable.", detail: String(err.message || err) });
+  }
+  if (out.authError) return sendJson(res, 401, { status: "401", message: "Session expired." });
+  // Keep the session's active company in sync with the resolved value.
+  const j = out.r.json || {};
+  if (out.r.statusCode === 200 && j.active_comp_id !== null && j.active_comp_id !== undefined) {
+    sessions.setActiveComp(sid, j.active_comp_id);
+  }
+  return sendJson(res, out.r.statusCode || 500, j);
+}
+
+// POST /api/session/company { comp_id } -> switch + persist as the default.
+async function handleSwitchCompany(req, res) {
+  const sid = req.headers["x-session"];
+  if (!sessions.get(sid)) {
+    return sendJson(res, 401, { status: "401", message: "Session expired." });
+  }
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (_) {
+    return sendJson(res, 400, { status: "400", message: "Invalid request." });
+  }
+  const compId = body.comp_id;
+  if (compId === null || compId === undefined) {
+    return sendJson(res, 400, { status: "400", message: "comp_id is required." });
+  }
+  let out;
+  try {
+    // Persist as default (also validates the user is authorised on comp_id).
+    out = await runProcedure(sid, "CZ_SET_DEFAULT_COMPANY", { comp_id: compId });
+  } catch (err) {
+    return sendJson(res, 502, { status: "502", message: "ORDS service unreachable.", detail: String(err.message || err) });
+  }
+  if (out.authError) return sendJson(res, 401, { status: "401", message: "Session expired." });
+  if (out.r.statusCode === 200) {
+    sessions.setActiveComp(sid, compId);   // becomes the active company for this session
   }
   return sendJson(res, out.r.statusCode || 500, out.r.json || { status: String(out.r.statusCode || 500) });
 }
@@ -290,6 +384,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && pathname === "/api/auth/otp") return handleOtp(req, res);
   if (req.method === "POST" && pathname === "/api/auth/logout") return handleLogout(req, res);
   if (req.method === "GET" && pathname === "/api/auth/me") return handleMe(req, res);
+  if (req.method === "GET" && pathname === "/api/companies") return handleCompanies(req, res);
+  if (req.method === "POST" && pathname === "/api/session/company") return handleSwitchCompany(req, res);
 
   if (req.method === "POST" && pathname.startsWith("/api/onboarding/")) {
     return handlePublic(req, res, pathname.slice("/api/onboarding/".length));

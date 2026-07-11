@@ -6,9 +6,11 @@ export type Lang = "fr" | "en";
 const DICTS: Record<Lang, Dict> = { fr, en };
 const LANG_KEY = "klb_lang";
 
+// Pre-auth (login page): the language follows the BROWSER. After login the app
+// switches to the user's saved default (see AuthProvider / Login).
 function initialLang(): Lang {
-  const stored = localStorage.getItem(LANG_KEY);
-  return stored === "en" ? "en" : "fr";
+  const nav = (navigator.language || (navigator.languages && navigator.languages[0]) || "fr").toLowerCase();
+  return nav.startsWith("en") ? "en" : "fr";
 }
 
 type I18nCtx = { lang: Lang; t: Dict; setLang: (l: Lang) => void };

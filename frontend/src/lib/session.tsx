@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import * as api from "./api";
+import { useI18n, type Lang } from "../i18n";
 
 export type User = {
   user_id?: number;
@@ -26,14 +27,17 @@ const Ctx = createContext<AuthCtx>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User>(null);
   const [ready, setReady] = useState(false);
+  const { setLang } = useI18n();
 
   // Restore an existing opaque session on load (survives refresh within the tab).
   useEffect(() => {
     (async () => {
       if (api.getSession()) {
         const r = await api.me();
-        if (r.ok && r.data?.user) setUser(r.data.user);
-        else api.setSession(null);
+        if (r.ok && r.data?.user) {
+          setUser(r.data.user);
+          if (r.data.lang === "fr" || r.data.lang === "en") setLang(r.data.lang as Lang); // user's default language
+        } else api.setSession(null);
       }
       setReady(true);
     })();

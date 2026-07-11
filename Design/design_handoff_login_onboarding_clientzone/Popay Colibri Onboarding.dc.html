@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/popay-design-system-08b0a703-a869-47c5-83c7-a4756ae37675/colors_and_type.css">
+<link rel="stylesheet" href="_ds/popay-design-system-08b0a703-a869-47c5-83c7-a4756ae37675/redesign/popay-tokens/V26_popay.css">
+<link rel="stylesheet" href="_ds/popay-design-system-08b0a703-a869-47c5-83c7-a4756ae37675/Website/popay-be-landing-v2.css">
+<link rel="stylesheet" href="_ds/popay-design-system-08b0a703-a869-47c5-83c7-a4756ae37675/styles.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="_ds/popay-design-system-08b0a703-a869-47c5-83c7-a4756ae37675/_ds_bundle.js"></script>
+<style>
+  html,body{margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  *{box-sizing:border-box}
+  ::placeholder{color:#9AA3AD}
+  select,input,button{font-family:var(--font-body)}
+  input:focus,select:focus{border-color:var(--blue)!important;box-shadow:0 0 0 3px rgba(0,157,197,.15)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;font-family:var(--font-body);color:var(--near-black);background:var(--light-gray)">
+
+<!-- ===================== WELCOME ===================== -->
+<sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ true }}">
+<div style="min-height:100vh;background:var(--blue);background-image:url(assets/popay-wave-blue.jpeg);background-size:cover;background-position:center;display:flex;flex-direction:column;padding:34px 6vw 40px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
+    <div style="display:flex;align-items:center;gap:14px">
+      <img src="assets/popay-logo-white.png" alt="Popay" style="height:34px">
+      <span style="font:600 12px var(--font-display);color:#fff;letter-spacing:.04em;padding:5px 11px;border:1px solid rgba(255,255,255,.55);border-radius:999px">Colibri edition</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px"><a href="Popay Colibri Onboarding EN.dc.html" style="font:600 13px var(--font-display);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.55);border-radius:10px;padding:9px 14px">EN</a><a href="Popay Colibri.dc.html" style="display:inline-flex;align-items:center;gap:9px;font:600 13px var(--font-display);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.55);border-radius:10px;padding:9px 16px"><i class="fa-solid fa-arrow-left"></i> Retour à la connexion</a></div>
+  </div>
+
+  <div style="flex:1;display:flex;align-items:center">
+    <div style="max-width:660px;animation:fadeUp .5s ease both">
+      <div style="font:700 12px var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:#EAF7DE;margin-bottom:16px">Bienvenue dans Popay Paie</div>
+      <h1 style="font:700 46px/1.12 var(--font-display);color:#fff;margin:0 0 18px;letter-spacing:-.01em">Mettons votre paie en route.</h1>
+      <p style="font:400 18px/1.6 var(--font-body);color:rgba(255,255,255,.92);margin:0 0 28px;max-width:560px">Merci de découvrir Popay. Mettre en place la paie est un vrai chantier — nous le découpons en deux parties simples. D’abord, un peu d’administration pour créer votre instance. Ensuite, dans l’application, un assistant vous guide pas à pas, à votre rythme.</p>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px">
+        <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:11px 16px;border-radius:12px">
+          <span style="width:26px;height:26px;border-radius:50%;background:#fff;color:var(--blue);font:700 13px var(--font-display);display:flex;align-items:center;justify-content:center">1</span>
+          <div><div style="font:600 14px var(--font-display);color:#fff">Administration</div><div style="font:400 12px var(--font-body);color:rgba(255,255,255,.8)">Environ 10 minutes</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:11px 16px;border-radius:12px">
+          <span style="width:26px;height:26px;border-radius:50%;background:#fff;color:var(--blue);font:700 13px var(--font-display);display:flex;align-items:center;justify-content:center">2</span>
+          <div><div style="font:600 14px var(--font-display);color:#fff">Nous créons votre instance</div><div style="font:400 12px var(--font-body);color:rgba(255,255,255,.8)">Prête en quelques instants</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:11px 16px;border-radius:12px">
+          <span style="width:26px;height:26px;border-radius:50%;background:#fff;color:var(--blue);font:700 13px var(--font-display);display:flex;align-items:center;justify-content:center">3</span>
+          <div><div style="font:600 14px var(--font-display);color:#fff">Configuration guidée dans l’app</div><div style="font:400 12px var(--font-body);color:rgba(255,255,255,.8)">À votre rythme</div></div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+        <a href="#setup-detail" style="display:inline-flex;align-items:center;gap:10px;font:600 16px var(--font-display);padding:15px 30px;border-radius:12px;border:none;cursor:pointer;background:var(--coral);color:#fff;text-decoration:none" style-hover="{{ ui.coralHover }}">C’est parti <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="Popay Colibri.dc.html" style="font:600 15px var(--font-display);color:#fff;text-decoration:none;opacity:.9">J’ai déjà un compte</a>
+      </div>
+
+      <a href="#start-cta" style="display:inline-flex;align-items:center;gap:8px;margin-top:24px;font:600 14px var(--font-display);color:#EAF7DE;text-decoration:none"><i class="fa-solid fa-arrow-down"></i> Voir exactement ce qui vous attend</a>
+
+      <div style="display:flex;gap:26px;margin-top:46px;flex-wrap:wrap">
+        <div style="color:#fff"><span style="font:700 22px var(--font-display)">&gt;70.000</span> <span style="font:400 13px var(--font-body);color:rgba(255,255,255,.8)">utilisateurs actifs</span></div>
+        <div style="color:#fff"><span style="font:700 22px var(--font-display)">&gt;170</span> <span style="font:400 13px var(--font-body);color:rgba(255,255,255,.8)">clients</span></div>
+        <div style="color:#fff"><span style="font:700 22px var(--font-display)">&gt;20</span> <span style="font:400 13px var(--font-body);color:rgba(255,255,255,.8)">ans d’expérience RH</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOW SETUP WORKS ===== -->
+<section id="setup-detail" style="background:#fff;padding:76px 6vw">
+  <div style="max-width:1120px;margin:0 auto">
+    <div style="font:700 12px var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:12px">Comment se déroule votre installation</div>
+    <h2 style="font:700 34px/1.15 var(--font-display);color:var(--near-black);margin:0 0 14px;max-width:720px">Deux parties claires — et un assistant à vos côtés pour la seconde.</h2>
+    <p style="font:400 17px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 44px;max-width:720px">La paie comporte beaucoup d’éléments. Plutôt qu’un long formulaire unique, nous la découpons : vous obtenez vite une instance opérationnelle, puis vous la complétez à votre rythme.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <!-- Part 1 -->
+      <div style="border:1px solid var(--gray-200);border-radius:16px;padding:30px">
+        <div style="display:inline-block;font:700 11px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--blue);background:#EAF6F9;padding:5px 11px;border-radius:999px;margin-bottom:16px">Partie 1 &middot; Environ 10 minutes</div>
+        <h3 style="font:700 22px var(--font-display);color:var(--near-black);margin:0 0 8px">Administration</h3>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">Un court formulaire pour vous activer. Nous ne demandons que le strict nécessaire pour créer votre instance :</p>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-building" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Informations société</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">Raison sociale, pays, numéro d’immatriculation et adresse.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-user" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Votre compte administrateur</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">La personne qui gérera la paie.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-key" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Authentification</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">SSO, ou email &amp; mot de passe avec 2FA.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-user-gear" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Mode d’accès</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">Vous seul pour l’instant, ou ouvrir le portail employé.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-credit-card" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Offre &amp; facturation</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">Choisissez Starter ou Scale-up et vos licences.</div></div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start"><i class="fa-solid fa-file-signature" style="color:var(--blue);width:20px;text-align:center;margin-top:2px"></i><div><div style="font:600 14px var(--font-display);color:var(--near-black)">Contrat</div><div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">Téléchargez et acceptez vos documents de service.</div></div></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid var(--gray-200)"><i class="fa-solid fa-bolt" style="color:var(--green)"></i><span style="font:600 14px var(--font-display);color:var(--near-black)">Ensuite, nous créons votre instance en quelques instants.</span></div>
+      </div>
+
+      <!-- Part 2 -->
+      <div style="border:1px solid var(--teal-light);border-radius:16px;padding:30px;background:#F0FAFC">
+        <div style="display:inline-block;font:700 11px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--blue);padding:5px 11px;border-radius:999px;margin-bottom:16px">Partie 2 &middot; À votre rythme</div>
+        <h3 style="font:700 22px var(--font-display);color:var(--near-black);margin:0 0 8px">Mise en place guidée, dans l’application</h3>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 16px">Une fois connecté, vous arrivez sur une liste de tâches pour votre première paie. Un assistant vous guide tâche par tâche — un écran à la fois, en langage clair, avec sauvegarde automatique.</p>
+        <div style="display:flex;flex-direction:column;gap:11px;margin-bottom:18px">
+          <div style="display:flex;gap:11px;align-items:center"><i class="fa-solid fa-check" style="color:var(--green);font-size:13px;flex:none"></i><span style="font:400 14px var(--font-body);color:var(--near-black)">Rien n’est bloqué — faites les tâches dans l’ordre que vous voulez</span></div>
+          <div style="display:flex;gap:11px;align-items:center"><i class="fa-solid fa-check" style="color:var(--green);font-size:13px;flex:none"></i><span style="font:400 14px var(--font-body);color:var(--near-black)">Des valeurs pré-remplies quand c’est possible, pour saisir moins</span></div>
+          <div style="display:flex;gap:11px;align-items:center"><i class="fa-solid fa-check" style="color:var(--green);font-size:13px;flex:none"></i><span style="font:400 14px var(--font-body);color:var(--near-black)">Interrompez et revenez quand vous voulez — tout est sauvegardé</span></div>
+          <div style="display:flex;gap:11px;align-items:center"><i class="fa-solid fa-check" style="color:var(--green);font-size:13px;flex:none"></i><span style="font:400 14px var(--font-body);color:var(--near-black)">Un spécialiste paie à un clic si vous bloquez</span></div>
+        </div>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0">Vous pouvez rassembler dès maintenant les données ci-dessous : cette partie ira très vite.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DATA TO GATHER ===== -->
+<section style="background:var(--light-gray);padding:76px 6vw">
+  <div style="max-width:1120px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:40px">
+      <div style="max-width:720px">
+        <div style="font:700 12px var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:12px">Préparez à l’avance</div>
+        <h2 style="font:700 34px/1.15 var(--font-display);color:var(--near-black);margin:0 0 12px">Ce que vous configurerez dans l’app — et les données à rassembler</h2>
+        <p style="font:400 17px/1.6 var(--font-body);color:var(--gray-600);margin:0">Six tâches guidées vous séparent de votre première paie. Aucune n’est requise pour créer votre instance — mais voici exactement quoi préparer pour chacune.</p>
+      </div>
+      <button onClick="{{ f.checklist }}" style="display:inline-flex;align-items:center;gap:9px;font:600 14px var(--font-display);padding:12px 20px;border-radius:10px;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;white-space:nowrap"><i class="fa-solid fa-download"></i> Télécharger la checklist</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-list-check"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Éléments de paie</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">Salaire de base par personne<br>Indemnités (repas, transport)<br>Primes &amp; retenues<br>Règles et taux d’heures supp.</div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-users"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Employés</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">Nom &amp; n° d’identification<br>Type de contrat &amp; date d’entrée<br>Salaire brut<br>Fonction, service, RIB</div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-calendar-days"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Calendrier de paie</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">Fréquence de paie<br>Jour de paie &amp; date d’arrêté<br>Première période de paie<br>Calendrier des jours fériés</div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-building-columns"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Coordonnées de paiement</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">RIB &amp; BIC de la société<br>Titulaire du compte<br>Méthode de paiement (virement, fichier)<br>Signataire autorisé</div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-landmark"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Fiscalité &amp; sécurité sociale</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">N° d’immatriculation &amp; TVA<br>N° employeur sécurité sociale<br>Organisme social / centre fiscal<br>Régime &amp; taux applicables</div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:24px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="width:42px;height:42px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:17px"><i class="fa-solid fa-clipboard-check"></i></span><span style="font:700 16px var(--font-display);color:var(--near-black)">Circuit de validation</span></div>
+        <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px">Données à rassembler</div>
+        <div style="font:400 13.5px/1.85 var(--font-body);color:var(--gray-700)">Qui contrôle &amp; valide<br>Nombre d’étapes de validation<br>Préférences de notification</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CLOSING CTA ===== -->
+<section id="start-cta" style="background:var(--blue);padding:56px 6vw;scroll-margin-top:20px">
+  <div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap">
+    <div>
+      <h2 style="font:700 28px var(--font-display);color:#fff;margin:0 0 6px">Prêt quand vous l’êtes.</h2>
+      <p style="font:400 16px/1.55 var(--font-body);color:rgba(255,255,255,.9);margin:0">L’administration prend environ 10 minutes — et vous pouvez interrompre et reprendre à tout moment.</p>
+    </div>
+    <button onClick="{{ f.start }}" style="display:inline-flex;align-items:center;gap:10px;font:600 16px var(--font-display);padding:15px 30px;border-radius:12px;border:none;cursor:pointer;background:var(--coral);color:#fff;white-space:nowrap" style-hover="{{ ui.coralHover }}">C’est parti <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+</section>
+</sc-if>
+<sc-if value="{{ isAdmin }}" hint-placeholder-val="{{ false }}">
+<div style="min-height:100vh;display:flex;flex-direction:column">
+  <!-- top bar -->
+  <div style="height:66px;background:#fff;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:5">
+    <div style="display:flex;align-items:center;gap:13px">
+      <img src="assets/popay-logo-color.png" alt="Popay" style="height:28px">
+      <span style="width:1px;height:22px;background:var(--gray-200)"></span>
+      <span style="font:600 15px var(--font-display);color:var(--near-black)">Créez votre instance Popay</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button onClick="{{ f.saveExit }}" style="display:inline-flex;align-items:center;gap:8px;font:600 13px var(--font-display);color:var(--gray-600);background:transparent;border:1px solid var(--gray-200);padding:9px 15px;border-radius:9px;cursor:pointer"><i class="fa-regular fa-clock"></i> Enregistrer &amp; reprendre plus tard</button>
+      <a href="Popay Colibri.dc.html" style="display:inline-flex;align-items:center;gap:8px;font:600 13px var(--font-display);color:var(--blue);text-decoration:none;border:1px solid var(--teal-light);padding:9px 15px;border-radius:9px"><i class="fa-solid fa-arrow-left"></i> Retour à la connexion</a>
+    </div>
+  </div>
+  <!-- progress bar -->
+  <div style="height:5px;background:var(--gray-200)"><div style="{{ progressFillStyle }}"></div></div>
+
+  <div style="flex:1;display:grid;grid-template-columns:320px 1fr;max-width:1180px;width:100%;margin:0 auto;padding:0 30px">
+    <!-- rail -->
+    <aside style="padding:36px 24px 36px 0;border-right:1px solid var(--gray-200)">
+      <div style="font:700 11px var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--gray-500);margin:0 14px 14px">Votre installation</div>
+      <sc-for list="{{ stepsMeta }}" as="stp" hint-placeholder-count="6">
+        <div onClick="{{ stp.onClick }}" style="{{ stp.rowStyle }}">
+          <span style="{{ stp.circleStyle }}">
+            <sc-if value="{{ stp.done }}"><i class="fa-solid fa-check"></i></sc-if>
+            <sc-if value="{{ stp.showNum }}">{{ stp.num }}</sc-if>
+          </span>
+          <div style="min-width:0">
+            <div style="{{ stp.labelStyle }}">{{ stp.label }}</div>
+            <div style="font:400 12px var(--font-body);color:var(--gray-500)">{{ stp.hint }}</div>
+          </div>
+        </div>
+      </sc-for>
+      <div style="display:flex;gap:9px;align-items:flex-start;margin:22px 14px 0;padding-top:18px;border-top:1px solid var(--gray-200)">
+        <i class="fa-regular fa-floppy-disk" style="color:var(--blue);margin-top:2px"></i>
+        <div style="font:400 12px/1.5 var(--font-body);color:var(--gray-600)">Tout ce que vous saisissez est enregistré automatiquement. Vous pouvez partir et revenir à tout moment.</div>
+      </div>
+    </aside>
+
+    <!-- form column -->
+    <main style="padding:40px 0 60px 44px;max-width:660px">
+      <div style="font:700 11px var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:10px">{{ stepLabel }}</div>
+
+      <!-- COMPANY -->
+      <sc-if value="{{ is_company }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Parlez-nous de votre entreprise</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">Juste l’essentiel pour créer votre instance. Pressé ? <button onClick="{{ f.prefill }}" style="background:none;border:none;color:var(--blue);font:600 15px var(--font-display);cursor:pointer;padding:0;text-decoration:underline">Remplir avec des données d’exemple</button>.</p>
+        <div style="{{ ui.field }}"><label style="{{ ui.label }}">Raison sociale</label><input value="{{ company.name }}" onChange="{{ f.cName }}" placeholder="ex. Colibri Studio SARL" style="{{ ui.input }}"></div>
+        <div style="{{ ui.field }}"><label style="{{ ui.label }}">Identifiant société</label>
+          <div style="display:flex;align-items:stretch;border:1px solid var(--gray-300);border-radius:9px;overflow:hidden">
+            <input value="{{ company.label }}" onChange="{{ f.cLabel }}" placeholder="colibri-studio" style="flex:1;padding:11px 13px;border:none;outline:none;font-size:15px;font-family:var(--font-body);color:var(--near-black);min-width:0">
+            <span style="display:flex;align-items:center;padding:0 14px;font:600 14px var(--font-body);color:var(--gray-600);background:var(--gray-100);border-left:1px solid var(--gray-200)">.popay.hr</span>
+          </div>
+          <div style="font:400 12.5px/1.5 var(--font-body);color:var(--gray-500);margin-top:7px">Ce sera l’adresse de votre espace. Votre équipe se connectera sur <strong style="color:var(--blue)">{{ companyUrl }}</strong> — lettres, chiffres et tirets uniquement.</div>
+        </div>
+        <div style="{{ ui.row2 }}">
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Pays</label>
+            <select value="{{ company.country }}" onChange="{{ f.cCountry }}" style="{{ ui.input }}">
+              <option value="">Sélectionner&hellip;</option><option value="SN">Sénégal</option><option value="MA">Maroc</option><option value="MU">Maurice</option><option value="CI">Côte d’Ivoire</option><option value="BE">Belgique</option><option value="FR">France</option></select></div>
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">N° d’immatriculation</label><input value="{{ company.reg }}" onChange="{{ f.cReg }}" placeholder="0000.000.000" style="{{ ui.input }}"></div>
+        </div>
+        <div style="{{ ui.field }}"><label style="{{ ui.label }}">Adresse du siège</label><input value="{{ company.address }}" onChange="{{ f.cAddr }}" placeholder="Rue, numéro, code postal, ville" style="{{ ui.input }}"></div>
+        <div style="{{ ui.row2 }}">
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Secteur d’activité</label>
+            <select value="{{ company.industry }}" onChange="{{ f.cIndustry }}" style="{{ ui.input }}">
+              <option value="">Sélectionner&hellip;</option><option value="tech">Technologie</option><option value="retail">Commerce &amp; hôtellerie</option><option value="services">Services professionnels</option><option value="health">Santé</option><option value="ngo">Associatif</option><option value="other">Autre</option></select></div>
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Nombre d’employés</label>
+            <select value="{{ company.size }}" onChange="{{ f.cSize }}" style="{{ ui.input }}">
+              <option value="">Sélectionner&hellip;</option><option value="1-10">1&ndash;10</option><option value="11-50">11&ndash;50</option><option value="51-200">51&ndash;200</option><option value="200+">200+</option></select></div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- YOU -->
+      <sc-if value="{{ is_you }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Créez votre compte administrateur</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">C’est le compte que vous utiliserez pour gérer la paie. <button onClick="{{ f.prefillYou }}" style="background:none;border:none;color:var(--blue);font:600 15px var(--font-display);cursor:pointer;padding:0;text-decoration:underline">Utiliser des données d’exemple</button>.</p>
+        <div style="{{ ui.row2 }}">
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Prénom</label><input value="{{ admin.first }}" onChange="{{ f.aFirst }}" placeholder="Sofie" style="{{ ui.input }}"></div>
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Nom</label><input value="{{ admin.last }}" onChange="{{ f.aLast }}" placeholder="Maes" style="{{ ui.input }}"></div>
+        </div>
+        <div style="{{ ui.field }}"><label style="{{ ui.label }}">Email professionnel</label><input value="{{ admin.email }}" onChange="{{ f.aEmail }}" placeholder="vous@entreprise.com" style="{{ ui.input }}"></div>
+        <div style="{{ ui.row2 }}">
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Téléphone</label><input value="{{ admin.phone }}" onChange="{{ f.aPhone }}" placeholder="+32 &hellip;" style="{{ ui.input }}"></div>
+          <div style="{{ ui.field }}"><label style="{{ ui.label }}">Fonction</label><input value="{{ admin.title }}" onChange="{{ f.aTitle }}" placeholder="Gérant" style="{{ ui.input }}"></div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- AUTHENTICATION -->
+      <sc-if value="{{ is_sso }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Comment votre équipe se connectera-t-elle ?</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">Choisissez une méthode de connexion pour votre espace. Modifiable plus tard — et dans tous les cas, nous envoyons les invitations pour vous.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">
+          <div onClick="{{ f.authSso }}" style="{{ authSsoStyle }}">
+            <div style="padding:22px">
+              <div style="width:46px;height:46px;border-radius:12px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px"><i class="fa-solid fa-shield-halved"></i></div>
+              <div style="font:700 17px var(--font-display);color:var(--near-black);margin-bottom:6px">Authentification unique (SSO)</div>
+              <div style="font:400 13px/1.55 var(--font-body);color:var(--gray-600)">Connexion via votre fournisseur d’identité existant. Chacun reçoit une invitation par email — aucun mot de passe à gérer.</div>
+            </div>
+          </div>
+          <div onClick="{{ f.authPwd }}" style="{{ authPwdStyle }}">
+            <div style="padding:22px">
+              <div style="width:46px;height:46px;border-radius:12px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px"><i class="fa-solid fa-lock"></i></div>
+              <div style="font:700 17px var(--font-display);color:var(--near-black);margin-bottom:6px">Email &amp; mot de passe</div>
+              <div style="font:400 13px/1.55 var(--font-body);color:var(--gray-600)">Chaque personne reçoit un email d’activation pour définir son mot de passe et activer la double authentification (2FA).</div>
+            </div>
+          </div>
+        </div>
+        <sc-if value="{{ showProviders }}">
+        <div style="margin-bottom:18px">
+          <div style="font:600 12px var(--font-display);color:var(--gray-700);margin-bottom:10px">Choisissez votre fournisseur d’identité</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{ ssoOpts }}" as="o" hint-placeholder-count="3">
+              <div onClick="{{ o.onClick }}" style="{{ o.style }}">
+                <div style="display:flex;align-items:center;gap:14px;padding:15px 17px">
+                  <i class="{{ o.icon }}" style="font-size:20px;color:var(--blue);width:24px;text-align:center"></i>
+                  <div style="flex:1"><div style="font:600 15px var(--font-display);color:var(--near-black)">{{ o.label }}</div><div style="font:400 13px var(--font-body);color:var(--gray-500)">{{ o.sub }}</div></div>
+                  <span style="{{ o.dotStyle }}"></span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        </sc-if>
+        <div style="display:flex;gap:12px;align-items:flex-start;background:#F0FAFC;border:1px solid var(--teal-light);border-radius:12px;padding:15px 17px">
+          <i class="fa-regular fa-envelope" style="color:var(--blue);font-size:16px;margin-top:2px"></i>
+          <div style="font:400 13.5px/1.6 var(--font-body);color:var(--near-black)"><strong>La suite :</strong> dès que votre instance est créée, Popay vous envoie les instructions de connexion par email — et à vos employés si vous avez ouvert le portail. Un simple clic sur le lien. Rien à installer.</div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ACCESS -->
+      <sc-if value="{{ is_access }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Qui doit avoir accès au lancement ?</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">Commencez petit et ouvrez quand vous êtes prêt — modifiable à tout moment.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div onClick="{{ f.accessAdmin }}" style="{{ accessAdminStyle }}">
+            <div style="padding:22px">
+              <div style="width:46px;height:46px;border-radius:12px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px"><i class="fa-solid fa-user-lock"></i></div>
+              <div style="font:700 17px var(--font-display);color:var(--near-black);margin-bottom:6px">Moi seul pour l’instant</div>
+              <div style="font:400 13px/1.55 var(--font-body);color:var(--gray-600)">Vous seul, l’administrateur, pouvez vous connecter. Idéal le temps de tout configurer.</div>
+            </div>
+          </div>
+          <div onClick="{{ f.accessPortal }}" style="{{ accessPortalStyle }}">
+            <div style="padding:22px">
+              <div style="width:46px;height:46px;border-radius:12px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px"><i class="fa-solid fa-users"></i></div>
+              <div style="font:700 17px var(--font-display);color:var(--near-black);margin-bottom:6px">Ouvrir le portail employé</div>
+              <div style="font:400 13px/1.55 var(--font-body);color:var(--gray-600)">Les employés se connectent pour consulter leurs bulletins, demander des congés et mettre à jour leurs informations.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- BILLING -->
+      <sc-if value="{{ is_billing }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Choisissez votre offre</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 18px">Pensée pour les petites structures comme les scale-ups. Changez d’offre à tout moment selon votre effectif.</p>
+        <div style="display:inline-flex;background:var(--gray-100);border-radius:10px;padding:4px;margin-bottom:18px">
+          <button onClick="{{ f.cycleM }}" style="{{ cycleMStyle }}">Mensuel</button>
+          <button onClick="{{ f.cycleY }}" style="{{ cycleYStyle }}">Annuel <span style="color:var(--green);font-weight:700">&middot; 2 mois offerts</span></button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+          <div onClick="{{ f.planStarter }}" style="{{ planStarterStyle }}">
+            <div style="padding:20px">
+              <div style="font:700 16px var(--font-display);color:var(--near-black)">Starter</div>
+              <div style="font:400 13px var(--font-body);color:var(--gray-500);margin-bottom:12px">Nouvelles &amp; petites équipes</div>
+              <div style="font:700 26px var(--font-display);color:var(--blue)">&euro;39<span style="font:400 13px var(--font-body);color:var(--gray-500)"> base / mois</span></div>
+              <div style="height:1px;background:var(--gray-200);margin:14px 0"></div>
+              <div style="font:400 13px/1.9 var(--font-body);color:var(--gray-700)"><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Paies guidées<br><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Self-service employé<br><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Support par email</div>
+            </div>
+          </div>
+          <div onClick="{{ f.planScale }}" style="{{ planScaleStyle }}">
+            <div style="padding:20px;position:relative">
+              <span style="position:absolute;top:16px;right:16px;font:700 10px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--coral);padding:4px 9px;border-radius:999px">Recommandé</span>
+              <div style="font:700 16px var(--font-display);color:var(--near-black)">Scale-up</div>
+              <div style="font:400 13px var(--font-body);color:var(--gray-500);margin-bottom:12px">Équipes en croissance</div>
+              <div style="font:700 26px var(--font-display);color:var(--blue)">&euro;89<span style="font:400 13px var(--font-body);color:var(--gray-500)"> base / mois</span></div>
+              <div style="height:1px;background:var(--gray-200);margin:14px 0"></div>
+              <div style="font:400 13px/1.9 var(--font-body);color:var(--gray-700)"><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Tout Starter inclus<br><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Validations &amp; rôles<br><i class="fa-solid fa-check" style="color:var(--green);margin-right:8px"></i>Support prioritaire</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:12px;padding:16px 18px">
+          <div>
+            <div style="font:600 14px var(--font-display);color:var(--near-black);margin-bottom:2px">Licences employés</div>
+            <div style="font:400 12px var(--font-body);color:var(--gray-500)">Vous pourrez en ajouter plus tard</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <button onClick="{{ f.seatsDec }}" style="width:34px;height:34px;border-radius:9px;border:1px solid var(--gray-300);background:#fff;font-size:16px;cursor:pointer;color:var(--gray-700)">&minus;</button>
+            <span style="font:700 18px var(--font-display);min-width:34px;text-align:center">{{ seats }}</span>
+            <button onClick="{{ f.seatsInc }}" style="width:34px;height:34px;border-radius:9px;border:1px solid var(--gray-300);background:#fff;font-size:16px;cursor:pointer;color:var(--gray-700)">+</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:baseline;justify-content:flex-end;gap:10px;margin-top:16px">
+          <span style="font:400 13px var(--font-body);color:var(--gray-500)">Total estimé</span>
+          <span style="font:700 22px var(--font-display);color:var(--near-black)">{{ totalLabel }}</span>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- CONTRACT -->
+      <sc-if value="{{ is_contract }}">
+      <div style="animation:fadeUp .32s ease both">
+        <h2 style="font:700 28px var(--font-display);color:var(--near-black);margin:0 0 8px">Relisez votre contrat</h2>
+        <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 20px">Vous y êtes presque. Téléchargez et relisez vos documents, puis acceptez pour créer votre instance.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
+          <sc-for list="{{ docs }}" as="d" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;gap:14px;border:1px solid var(--gray-200);border-radius:12px;padding:15px 17px;background:#fff">
+              <i class="{{ d.faIcon }}" style="font-size:20px;color:var(--blue);width:24px;text-align:center"></i>
+              <div style="flex:1"><div style="font:600 15px var(--font-display);color:var(--near-black)">{{ d.name }}</div><div style="font:400 13px var(--font-body);color:var(--gray-500)">{{ d.sub }}</div></div>
+              <button onClick="{{ d.onClick }}" style="{{ d.btnStyle }}"><i class="{{ d.btnIcon }}"></i> {{ d.btnLabel }}</button>
+            </div>
+          </sc-for>
+        </div>
+        <label style="display:flex;gap:12px;align-items:flex-start;background:#F0FAFC;border:1px solid var(--teal-light);border-radius:12px;padding:16px 18px;cursor:pointer">
+          <input type="checkbox" checked="{{ accepted }}" onChange="{{ f.toggleAccept }}" style="width:18px;height:18px;margin-top:2px;accent-color:var(--blue);cursor:pointer">
+          <span style="font:400 14px/1.55 var(--font-body);color:var(--near-black)">J’ai lu et j’accepte le Contrat de service et l’Accord de traitement des données au nom de <strong>{{ companyLabel }}</strong>.</span>
+        </label>
+      </div>
+      </sc-if>
+
+      <!-- nav -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:34px;padding-top:24px;border-top:1px solid var(--gray-200)">
+        <button onClick="{{ f.back }}" style="display:inline-flex;align-items:center;gap:8px;font:600 15px var(--font-display);padding:13px 18px;border-radius:10px;border:none;cursor:pointer;background:transparent;color:var(--gray-600)"><i class="fa-solid fa-arrow-left"></i> Retour</button>
+        <div style="display:flex;align-items:center;gap:14px">
+          <sc-if value="{{ showSkip }}"><button onClick="{{ f.skip }}" style="font:600 15px var(--font-display);padding:13px 16px;border-radius:10px;border:none;cursor:pointer;background:transparent;color:var(--gray-500)">Passer pour l’instant</button></sc-if>
+          <button onClick="{{ f.next }}" style="{{ continueStyle }}">{{ continueLabel }} <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===================== CREATING ===================== -->
+<sc-if value="{{ isCreating }}" hint-placeholder-val="{{ false }}">
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--blue);background-image:url(assets/popay-wave-blue.jpeg);background-size:cover;background-position:center">
+  <div style="text-align:center;color:#fff;animation:fadeUp .4s ease both">
+    <div style="width:64px;height:64px;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;margin:0 auto 26px;animation:spin 1s linear infinite"></div>
+    <h2 style="font:700 26px var(--font-display);color:#fff;margin:0 0 8px">Création de votre instance Popay&hellip;</h2>
+    <p style="font:400 15px var(--font-body);color:rgba(255,255,255,.85);margin:0">Mise en place de votre espace, des rôles et du moteur de paie.</p>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===================== READY (congrats) ===================== -->
+<sc-if value="{{ isReady }}" hint-placeholder-val="{{ false }}">
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--blue);background-image:url(assets/popay-wave-blue.jpeg);background-size:cover;background-position:center;padding:40px">
+  <div style="background:#fff;border-radius:20px;max-width:560px;width:100%;padding:44px 40px;text-align:center;animation:fadeUp .45s ease both;box-shadow:0 24px 60px rgba(0,0,0,.22)">
+    <div style="width:72px;height:72px;border-radius:50%;background:#EAF7DE;color:#5C8A1E;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 22px"><i class="fa-solid fa-check"></i></div>
+    <div style="font:700 12px var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:10px">Installation terminée</div>
+    <h1 style="font:700 30px/1.15 var(--font-display);color:var(--near-black);margin:0 0 10px">Félicitations — {{ companyNameLabel }} est prêt.</h1>
+    <p style="font:400 16px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 26px">Votre instance est en ligne. Voici tout ce qu’il faut pour y entrer.</p>
+
+    <div style="text-align:left;border:1px solid var(--gray-200);border-radius:14px;padding:18px;margin-bottom:16px">
+      <div style="font:700 10.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gray-500);margin-bottom:8px">L’adresse de votre espace</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="flex:1;font:600 17px var(--font-display);color:var(--blue);word-break:break-all">https://{{ companyUrl }}</div>
+        <button onClick="{{ f.copyUrl }}" style="display:inline-flex;align-items:center;gap:7px;font:600 13px var(--font-display);padding:9px 14px;border-radius:9px;border:1px solid var(--gray-300);background:#fff;color:var(--near-black);cursor:pointer;white-space:nowrap"><i class="fa-regular fa-copy"></i> Copier</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:flex-start;text-align:left;background:#F0FAFC;border:1px solid var(--teal-light);border-radius:12px;padding:15px 17px;margin-bottom:26px">
+      <i class="fa-regular fa-envelope" style="color:var(--blue);font-size:16px;margin-top:2px"></i>
+      <div style="font:400 13.5px/1.6 var(--font-body);color:var(--near-black)">{{ readyAuthNote }}</div>
+    </div>
+
+    <button onClick="{{ f.openApp }}" style="display:inline-flex;align-items:center;gap:10px;font:600 16px var(--font-display);padding:15px 30px;border-radius:12px;border:none;cursor:pointer;background:var(--coral);color:#fff" style-hover="{{ ui.coralHover }}">Ouvrir mon espace <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===================== APP ===================== -->
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
+<div style="min-height:100vh;display:flex;background:var(--light-gray)">
+  <!-- sidebar -->
+  <aside style="width:236px;background:#fff;border-right:1px solid var(--gray-200);flex:none;display:flex;flex-direction:column;padding:20px 14px">
+    <div style="padding:6px 10px 20px"><img src="assets/popay-logo-color.png" alt="Popay" style="height:26px"></div>
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="7">
+      <div style="{{ n.style }}"><i class="{{ n.icon }}" style="width:20px;text-align:center"></i>{{ n.label }}</div>
+    </sc-for>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid var(--gray-200)">
+      <span style="width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px var(--font-display);display:flex;align-items:center;justify-content:center">{{ initials }}</span>
+      <div style="min-width:0"><div style="font:600 13px var(--font-display);color:var(--near-black);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ adminName }}</div><div style="font:400 11px var(--font-body);color:var(--gray-500)">Administrateur</div></div>
+    </div>
+  </aside>
+
+  <!-- main -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <div style="height:60px;background:#fff;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;padding:0 28px">
+      <span style="font:600 16px var(--font-display);color:var(--near-black)">Accueil</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <a href="Popay Colibri.dc.html" style="display:inline-flex;align-items:center;gap:8px;font:600 13px var(--font-display);color:#fff;background:var(--blue);border-radius:10px;padding:10px 16px;text-decoration:none">Ouvrir mon tableau de bord <i class="fa-solid fa-arrow-right"></i></a>
+        <button style="width:38px;height:38px;border-radius:10px;border:none;background:var(--gray-100);color:var(--gray-600);cursor:pointer"><i class="fa-regular fa-circle-question"></i></button>
+        <button style="width:38px;height:38px;border-radius:10px;border:none;background:var(--gray-100);color:var(--gray-600);cursor:pointer"><i class="fa-regular fa-bell"></i></button>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow:auto;padding:28px">
+      <div style="max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start">
+        <div>
+          <!-- success banner -->
+          <div style="display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:22px 24px;margin-bottom:22px">
+            <span style="width:48px;height:48px;border-radius:50%;background:#EAF7DE;color:#5C8A1E;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none"><i class="fa-solid fa-check"></i></span>
+            <div>
+              <h2 style="font:700 22px var(--font-display);color:var(--near-black);margin:0 0 4px">Votre instance Popay est en ligne.</h2>
+              <p style="font:400 14px/1.5 var(--font-body);color:var(--gray-600);margin:0">Préparons maintenant votre première paie. Un assistant vous guide tâche par tâche — tout est sauvegardé au fil de l’eau, rien ne presse.</p>
+            </div>
+          </div>
+
+          <!-- checklist header -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div>
+              <h3 style="font:700 18px var(--font-display);color:var(--near-black);margin:0">Préparez votre première paie</h3>
+              <p style="font:400 13px var(--font-body);color:var(--gray-500);margin:4px 0 0">{{ doneTasks }} tâche(s) prête(s) sur {{ totalTasks }}</p>
+            </div>
+            <div style="width:120px"><div style="height:8px;background:var(--gray-200);border-radius:999px;overflow:hidden"><div style="{{ taskFillStyle }}"></div></div></div>
+          </div>
+
+          <!-- task cards -->
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{ taskItems }}" as="t" hint-placeholder-count="6">
+              <div style="display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:16px 18px">
+                <span style="{{ t.iconWrapStyle }}"><i class="{{ t.faIcon }}"></i></span>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:3px"><span style="font:600 15px var(--font-display);color:var(--near-black)">{{ t.label }}</span><span style="{{ t.pillStyle }}">{{ t.pillLabel }}</span></div>
+                  <div style="font:400 13px/1.5 var(--font-body);color:var(--gray-500)">{{ t.desc }}</div>
+                </div>
+                <button onClick="{{ t.onStart }}" style="{{ t.actionStyle }}">{{ t.actionLabel }}</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <!-- right rail -->
+        <div style="position:sticky;top:0;display:flex;flex-direction:column;gap:16px">
+          <div style="background:#fff;border:1px solid var(--gray-200);border-radius:16px;padding:20px">
+            <div style="font:700 15px var(--font-display);color:var(--near-black);margin-bottom:10px">Prêt à lancer la paie ?</div>
+            <p style="font:400 13px/1.55 var(--font-body);color:var(--gray-600);margin:0 0 16px">Quand toutes les tâches sont prêtes, lancez votre première paie. Rien n’est bloqué — faites-les dans l’ordre que vous voulez.</p>
+            <button style="{{ runStyle }}"><i class="fa-solid fa-play" style="font-size:12px"></i> Lancer la première paie</button>
+          </div>
+          <div style="background:#F0FAFC;border:1px solid var(--teal-light);border-radius:16px;padding:20px">
+            <i class="fa-regular fa-life-ring" style="color:var(--blue);font-size:20px;margin-bottom:10px;display:block"></i>
+            <div style="font:700 14px var(--font-display);color:var(--near-black);margin-bottom:6px">Besoin d’aide ?</div>
+            <p style="font:400 13px/1.55 var(--font-body);color:var(--gray-600);margin:0 0 12px">Un spécialiste paie peut faire l’installation avec vous.</p>
+            <a href="#" style="font:600 13px var(--font-display);color:var(--blue);text-decoration:none">Réserver un appel de 20 min &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIZARD MODAL -->
+<sc-if value="{{ wizardOpen }}">
+<div style="position:fixed;inset:0;background:rgba(29,23,26,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px" onClick="{{ f.closeWizard }}">
+  <div onClick="{{ f.stop }}" style="background:#fff;border-radius:18px;width:560px;max-width:100%;max-height:90vh;overflow:auto;animation:fadeUp .28s ease both;box-shadow:0 24px 60px rgba(0,0,0,.25)">
+    <div style="display:flex;align-items:center;gap:13px;padding:22px 24px;border-bottom:1px solid var(--gray-200)">
+      <span style="width:40px;height:40px;border-radius:11px;background:#EAF6F9;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:18px"><i class="{{ wiz.faIcon }}"></i></span>
+      <div style="flex:1"><div style="font:700 17px var(--font-display);color:var(--near-black)">{{ wiz.title }}</div><div style="font:400 12px var(--font-display);color:var(--blue);font-weight:600">{{ wiz.stepLabel }}</div></div>
+      <button onClick="{{ f.closeWizard }}" style="width:34px;height:34px;border-radius:9px;border:none;background:var(--gray-100);color:var(--gray-600);cursor:pointer;font-size:15px"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div style="padding:24px">
+      <h3 style="font:700 20px var(--font-display);color:var(--near-black);margin:0 0 8px">{{ wiz.t }}</h3>
+      <p style="font:400 15px/1.6 var(--font-body);color:var(--gray-600);margin:0 0 18px">{{ wiz.b }}</p>
+      <sc-if value="{{ wiz.hasPoints }}">
+      <div style="display:flex;flex-direction:column;gap:9px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:12px;padding:16px">
+        <sc-for list="{{ wiz.points }}" as="p" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:11px;color:var(--near-black)"><i class="fa-solid fa-check" style="color:var(--green);font-size:12px;flex:none"></i><span style="flex:1;font:400 14px var(--font-body);white-space:nowrap">{{ p }}</span></div>
+        </sc-for>
+      </div>
+      </sc-if>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-top:1px solid var(--gray-200)">
+      <button onClick="{{ f.wizBack }}" style="font:600 14px var(--font-display);padding:11px 16px;border-radius:10px;border:none;background:transparent;color:var(--gray-600);cursor:pointer">{{ wiz.backLabel }}</button>
+      <button onClick="{{ f.wizNext }}" style="display:inline-flex;align-items:center;gap:8px;font:600 14px var(--font-display);padding:11px 22px;border-radius:10px;border:none;background:var(--blue);color:#fff;cursor:pointer" style-hover="{{ ui.blueHover }}">{{ wiz.nextLabel }}</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860}}">
+class Component extends DCLogic {
+  componentDidMount(){ if((window.location.hash||"").includes("admin")) this.go("admin"); }
+  state = {
+    phase:"welcome", step:0, done:{}, wizard:null,
+    company:{name:"",label:"",country:"",reg:"",address:"",industry:"",size:""},
+    admin:{first:"",last:"",email:"",phone:"",title:""},
+    authMethod:"", sso:"", access:"", plan:"scaleup", cycle:"monthly", seats:12,
+    accepted:false, downloaded:{},
+    tasks:{elements:"todo",employees:"todo",schedule:"todo",bank:"todo",tax:"todo",approval:"todo"}
+  };
+
+  STEPS(){ return [
+    {id:"company",label:"Informations société",icon:"fa-building",hint:"Infos légales & contact",optional:false},
+    {id:"you",label:"Vos informations",icon:"fa-user",hint:"Compte administrateur",optional:false},
+    {id:"sso",label:"Authentification",icon:"fa-key",hint:"Comment votre équipe se connecte",optional:false},
+    {id:"access",label:"Mode d’accès",icon:"fa-user-gear",hint:"Qui accède au lancement",optional:false},
+    {id:"billing",label:"Offre & facturation",icon:"fa-credit-card",hint:"Choisissez votre offre",optional:false},
+    {id:"contract",label:"Contrat",icon:"fa-file-signature",hint:"Relire & accepter",optional:false}
+  ]; }
+
+  TASKS(){ return [
+    {id:"elements",label:"Éléments de paie",icon:"fa-list-check",desc:"Le salaire, les indemnités, primes et retenues qui composent un bulletin."},
+    {id:"employees",label:"Employés",icon:"fa-users",desc:"Ajoutez vos collaborateurs, ou importez-les en une fois depuis un tableur."},
+    {id:"schedule",label:"Calendrier de paie",icon:"fa-calendar-days",desc:"Les périodes de paie et le jour où chacun est payé."},
+    {id:"bank",label:"Coordonnées de paiement",icon:"fa-building-columns",desc:"Le compte d’où part la paie et le mode d’envoi des virements."},
+    {id:"tax",label:"Fiscalité & sécurité sociale",icon:"fa-landmark",desc:"Vos numéros d’immatriculation et les organismes destinataires."},
+    {id:"approval",label:"Circuit de validation",icon:"fa-clipboard-check",desc:"Qui contrôle et valide chaque paie avant son exécution."}
+  ]; }
+
+  META(){ return {
+    elements:{label:"Éléments de paie",icon:"fa-list-check",steps:[
+      {t:"Que contient un bulletin ?",b:"Choisissez les éléments de paie utilisés par votre équipe. Les plus courants pour votre pays sont pré-cochés — ajoutez ce qui s’applique.",points:["Salaire de base","Titres-repas","Indemnité de transport","Heures supplémentaires","Prime de fin d’année"]},
+      {t:"Définissez les valeurs par défaut",b:"Confirmez les règles par défaut. Tout pourra être affiné par employé plus tard.",points:["Titre-repas — 8,00 € par jour presté","Heures supp. — taux ×1,5","Transport — 0,25 € par km"]},
+      {t:"Vérification",b:"Voilà votre jeu d’éléments de départ. Enregistrez-le — vous pourrez en ajouter avant votre première paie."}
+    ]},
+    employees:{label:"Employés",icon:"fa-users",steps:[
+      {t:"Ajoutez vos collaborateurs",b:"Importez un tableur ou ajoutez les employés un à un. L’import est le plus rapide si vous avez déjà une liste.",points:["Charger un fichier CSV ou Excel","Ou saisir les employés manuellement","Les reprendre de votre prestataire précédent"]},
+      {t:"Faites correspondre les colonnes",b:"Nous mappons vos colonnes aux champs Popay et signalons ce qui manque : rien ne passe à travers.",points:["Nom & n° d’identification","Date d’entrée & contrat","Salaire brut"]},
+      {t:"Vérification",b:"Vérifiez que la liste est correcte. Vous pourrez inviter tout le monde au portail plus tard, ou rester en accès admin."}
+    ]},
+    schedule:{label:"Calendrier de paie",icon:"fa-calendar-days",steps:[
+      {t:"À quelle fréquence payez-vous ?",b:"La plupart des équipes paient mensuellement. Choisissez la fréquence de vos contrats.",points:["Mensuelle","Toutes les quatre semaines","Bimensuelle"]},
+      {t:"Choisissez le jour de paie",b:"Le jour où les salaires arrivent et la date d’arrêté des changements.",points:["Jour de paie — dernier jour ouvré","Arrêté — cinq jours avant","Première période — mois prochain"]},
+      {t:"Vérification",b:"Votre calendrier de paie est prêt. Nous vous rappellerons chaque arrêté pour ne rien manquer."}
+    ]},
+    bank:{label:"Coordonnées de paiement",icon:"fa-building-columns",steps:[
+      {t:"D’où part la paie ?",b:"Ajoutez le compte société d’où partent les salaires. Visible des admins uniquement.",points:["RIB de la société","Titulaire du compte","BIC / SWIFT"]},
+      {t:"Comment partent les virements ?",b:"Choisissez comment les paiements quittent le compte à chaque cycle.",points:["Virement bancaire","Fichier bancaire à valider","Paiement géré par Popay"]},
+      {t:"Vérification",b:"Coordonnées enregistrées en sécurité. Vous confirmerez toujours le total avant tout mouvement d’argent."}
+    ]},
+    tax:{label:"Fiscalité & sécurité sociale",icon:"fa-landmark",steps:[
+      {t:"Vos immatriculations",b:"Ajoutez les numéros qui vous identifient auprès des organismes. Le format est validé à la saisie.",points:["N° d’immatriculation société","N° de TVA","N° employeur sécurité sociale"]},
+      {t:"Vos organismes",b:"Indiquez votre organisme social ou administration pour que les déclarations partent au bon endroit.",points:["Organisme social","Centre fiscal","Fréquence de déclaration"]},
+      {t:"Vérification",b:"Nous tenons les taux à jour automatiquement : vos calculs restent conformes."}
+    ]},
+    approval:{label:"Circuit de validation",icon:"fa-clipboard-check",steps:[
+      {t:"Qui valide ?",b:"Décidez qui contrôle la paie avant son exécution. Restez simple — un seul valideur suffit au début.",points:["Moi seul (admin)","Moi et un collègue","La finance valide en dernier"]},
+      {t:"Notifications",b:"Choisissez comment rappeler aux valideurs qu’une paie attend.",points:["Email","In-app","Les deux"]},
+      {t:"Vérification",b:"Votre circuit de validation est prêt. Ajoutez des étapes quand l’équipe grandit."}
+    ]}
+  }; }
+
+  go(p){ this.setState({phase:p}); try{window.scrollTo(0,0);}catch(e){} }
+  validity(){ const s=this.state; return {company:!!(s.company.name&&s.company.country&&s.company.label),you:!!(s.admin.first&&s.admin.email),sso:(s.authMethod==="password")||(s.authMethod==="sso"&&!!s.sso),access:!!s.access,billing:true,contract:s.accepted}; }
+  next(){ const steps=this.STEPS(), s=this.state, cur=steps[s.step]; if(!this.validity()[cur.id]) return; const done={...s.done,[cur.id]:true}; if(s.step>=steps.length-1){ this.setState({done}); this.create(); } else { this.setState({done,step:s.step+1}); try{window.scrollTo(0,0);}catch(e){} } }
+  skip(){ const steps=this.STEPS(), s=this.state, cur=steps[s.step]; const done={...s.done,[cur.id]:"skipped"}; if(s.step>=steps.length-1){ this.setState({done}); this.create(); } else { this.setState({done,step:s.step+1}); try{window.scrollTo(0,0);}catch(e){} } }
+  back(){ const s=this.state; if(s.step===0){ this.go("welcome"); } else { this.setState({step:s.step-1}); try{window.scrollTo(0,0);}catch(e){} } }
+  goStep(i){ this.setState({step:i}); try{window.scrollTo(0,0);}catch(e){} }
+  create(){ this.setState({phase:"creating"}); try{window.scrollTo(0,0);}catch(e){} setTimeout(()=>this.setState({phase:"ready"}),2800); }
+  prefill(){ this.setState({company:{name:"Colibri Studio BV",label:"colibri-studio",country:"BE",reg:"0768.219.443",address:"Nijverheidskaai 170, 1070 Brussel",industry:"tech",size:"11-50"}}); }
+  prefillYou(){ this.setState({admin:{first:"Sofie",last:"Maes",email:"sofie@colibristudio.be",phone:"+32 470 12 34 56",title:"Founder"}}); }
+  dl(id,name){ try{ const blob=new Blob(["Popay \u2014 "+name+"\n\nSample document generated by the Popay Colibri onboarding prototype."],{type:"text/plain"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);}catch(e){} this.setState(s=>({downloaded:{...s.downloaded,[id]:true}})); }
+  dlChecklist(){ const L=[
+    "POPAY PAYROLL \u2014 First-payroll data checklist","Gather this before (or during) your in-app setup. Nothing is required to create your instance.","",
+    "1. PAYROLL ELEMENTS","   - Base salary per employee","   - Recurring allowances (meal vouchers, transport, ...)","   - Bonuses & one-off payments","   - Deductions","   - Overtime rules & rates","",
+    "2. EMPLOYEES","   - Full name & national / social security number","   - Contract type & start date","   - Gross salary","   - Job title & department","   - Personal bank account (IBAN)","",
+    "3. PAY SCHEDULE","   - Pay frequency (monthly, 4-weekly, ...)","   - Pay day","   - Period cut-off date","   - First pay period","   - Public holiday calendar","",
+    "4. PAYMENT DETAILS","   - Company IBAN & BIC / SWIFT","   - Account holder name","   - Preferred payment method (SEPA, bank file, ...)","   - Authorised signatory","",
+    "5. TAX & SOCIAL SECURITY","   - Company registration & VAT number","   - Social security employer ID","   - Social secretariat / tax office","   - Applicable scheme & rates","",
+    "6. APPROVAL FLOW","   - Who reviews & signs off payroll","   - Number of approval steps","   - Notification preferences",""
+  ]; try{ const blob=new Blob([L.join("\n")],{type:"text/plain"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="popay-first-payroll-data-checklist.txt"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);}catch(e){} }
+  openWizard(id){ this.setState(s=>({wizard:{id,sub:0},tasks:{...s.tasks,[id]:s.tasks[id]==="done"?"done":"inprogress"}})); }
+  wizNext(){ const s=this.state, meta=this.META()[s.wizard.id]; if(s.wizard.sub>=meta.steps.length-1){ this.setState(st=>({tasks:{...st.tasks,[st.wizard.id]:"done"},wizard:null})); } else { this.setState(st=>({wizard:{...st.wizard,sub:st.wizard.sub+1}})); } }
+  wizBack(){ const s=this.state; if(s.wizard.sub===0){ this.setState({wizard:null}); } else { this.setState(st=>({wizard:{...st.wizard,sub:st.wizard.sub-1}})); } }
+
+  renderVals(){
+    const s=this.state, steps=this.STEPS(), idx=s.step, cur=steps[idx], total=steps.length, isLast=idx===total-1;
+    const setC=(k)=>(e)=>this.setState(st=>({company:{...st.company,[k]:e.target.value}}));
+    const setA=(k)=>(e)=>this.setState(st=>({admin:{...st.admin,[k]:e.target.value}}));
+    const slug=(v)=>v.toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/-{2,}/g,"-");
+    const f={
+      cName:setC("name"),cLabel:(e)=>this.setState(st=>({company:{...st.company,label:slug(e.target.value)}})),cCountry:setC("country"),cReg:setC("reg"),cAddr:setC("address"),cIndustry:setC("industry"),cSize:setC("size"),
+      aFirst:setA("first"),aLast:setA("last"),aEmail:setA("email"),aPhone:setA("phone"),aTitle:setA("title"),
+      cycleM:()=>this.setState({cycle:"monthly"}),cycleY:()=>this.setState({cycle:"yearly"}),
+      planStarter:()=>this.setState({plan:"starter"}),planScale:()=>this.setState({plan:"scaleup"}),
+      accessAdmin:()=>this.setState({access:"admin"}),accessPortal:()=>this.setState({access:"portal"}),
+      toggleAccept:(e)=>this.setState({accepted:e.target.checked}),
+      seatsInc:()=>this.setState(st=>({seats:st.seats+1})),seatsDec:()=>this.setState(st=>({seats:Math.max(1,st.seats-1)})),
+      prefill:()=>this.prefill(),prefillYou:()=>this.prefillYou(),
+      start:()=>this.go("admin"),next:()=>this.next(),back:()=>this.back(),skip:()=>this.skip(),saveExit:()=>this.go("welcome"),checklist:()=>this.dlChecklist(),authSso:()=>this.setState({authMethod:"sso"}),authPwd:()=>this.setState({authMethod:"password",sso:""}),copyUrl:()=>{try{navigator.clipboard.writeText("https://"+((this.state.company.label||"your-company")+".popay.hr"));}catch(e){}},openApp:()=>this.go("app"),
+      closeWizard:()=>this.setState({wizard:null}),wizNext:()=>this.wizNext(),wizBack:()=>this.wizBack(),
+      stop:(e)=>{ e.stopPropagation(); }
+    };
+
+    const ui={
+      input:{width:"100%",padding:"11px 13px",border:"1px solid var(--gray-300)",borderRadius:"9px",fontSize:"15px",fontFamily:"var(--font-body)",color:"var(--near-black)",background:"#fff",outline:"none",boxSizing:"border-box"},
+      label:{display:"block",fontWeight:600,fontSize:"12px",fontFamily:"var(--font-display)",color:"var(--gray-700)",marginBottom:"6px"},
+      field:{marginBottom:"15px"},
+      row2:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px"},
+      coralHover:{background:"#C95E36"}, blueHover:{background:"var(--blue-dark)"}
+    };
+
+    // rail
+    const stepsMeta=steps.map((st2,i)=>{
+      const raw=s.done[st2.id], done=raw===true, skipped=raw==="skipped", active=i===idx, filled=done||active;
+      return {
+        label:st2.label, hint:st2.hint, num:i+1, done, showNum:!done, onClick:()=>this.goStep(i),
+        rowStyle:{display:"flex",gap:"13px",alignItems:"flex-start",padding:"11px 14px",borderRadius:"10px",cursor:"pointer",background:active?"#F0FAFC":"transparent",transition:"background 160ms"},
+        circleStyle:{flex:"none",width:"30px",height:"30px",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:"13px",fontFamily:"var(--font-display)",background:done?"var(--green)":active?"var(--blue)":"#fff",color:filled?"#fff":skipped?"var(--gray-500)":"var(--gray-500)",border:filled?"none":"1.5px solid var(--gray-300)"},
+        labelStyle:{fontWeight:600,fontSize:"14px",fontFamily:"var(--font-display)",color:active?"var(--blue)":skipped?"var(--gray-500)":"var(--near-black)"}
+      };
+    });
+    const compDone=steps.filter(x=>s.done[x.id]).length;
+    const progressPct=Math.round(compDone/total*100);
+    const progressFillStyle={width:progressPct+"%",height:"100%",background:"var(--blue)",transition:"width 300ms var(--ease)"};
+
+    // continue button
+    const can=this.validity()[cur.id];
+    const cBase={display:"inline-flex",alignItems:"center",gap:"9px",fontWeight:600,fontSize:"15px",fontFamily:"var(--font-display)",padding:"13px 26px",borderRadius:"10px",border:"none"};
+    const continueStyle=can?{...cBase,background:isLast?"var(--coral)":"var(--blue)",color:"#fff",cursor:"pointer"}:{...cBase,background:"var(--gray-200)",color:"var(--gray-500)",cursor:"not-allowed"};
+
+    // sso
+    const selCard=(on)=>({border:on?"2px solid var(--blue)":"1.5px solid var(--gray-300)",background:on?"#F0FAFC":"#fff",borderRadius:"12px",cursor:"pointer",transition:"all 160ms",boxShadow:on?"0 2px 8px rgba(0,157,197,.12)":"none"});
+    const ssoOpts=[
+      {id:"ms",label:"Microsoft Entra ID",icon:"fa-brands fa-microsoft",sub:"Connectez-vous avec vos comptes Microsoft 365"},
+      {id:"google",label:"Google Workspace",icon:"fa-brands fa-google",sub:"Utilisez vos identités Google Workspace"},
+      {id:"saml",label:"SAML 2.0",icon:"fa-solid fa-shield-halved",sub:"Connectez tout fournisseur SAML"}
+    ].map(o=>{ const on=s.sso===o.id; return {...o, onClick:()=>this.setState({sso:o.id}), style:selCard(on), dotStyle:{flex:"none",width:"20px",height:"20px",borderRadius:"50%",border:on?"6px solid var(--blue)":"2px solid var(--gray-300)",transition:"all 160ms"}}; });
+    const companyUrl=(s.company.label||"your-company")+".popay.hr";
+    const authSsoStyle=selCard(s.authMethod==="sso");
+    const authPwdStyle=selCard(s.authMethod==="password");
+    const showProviders=s.authMethod==="sso";
+    const provNames={ms:"Microsoft Entra ID",google:"Google Workspace",saml:"SAML 2.0"};
+    const readyAuthNote=(s.authMethod==="password")?("Nous avons envoyé un lien d’activation à "+(s.admin.email||"votre email")+". Ouvrez-le pour définir votre mot de passe et activer la double authentification (2FA)."):("Nous avons envoyé une invitation de connexion à "+(s.admin.email||"votre email")+". Vous et votre équipe vous connectez avec "+(provNames[s.sso]||"votre fournisseur d’identité")+" — aucun mot de passe à gérer.");
+
+    // access / plan / cycle
+    const baseCard={overflow:"hidden"};
+    const accessAdminStyle={...selCard(s.access==="admin")};
+    const accessPortalStyle={...selCard(s.access==="portal")};
+    const planStarterStyle={...selCard(s.plan==="starter")};
+    const planScaleStyle={...selCard(s.plan==="scaleup")};
+    const seg=(on)=>({fontWeight:600,fontSize:"13px",fontFamily:"var(--font-display)",padding:"9px 16px",borderRadius:"8px",border:"none",cursor:"pointer",background:on?"#fff":"transparent",color:on?"var(--blue)":"var(--gray-600)",boxShadow:on?"0 1px 3px rgba(0,0,0,.1)":"none"});
+    const cycleMStyle=seg(s.cycle==="monthly"), cycleYStyle=seg(s.cycle==="yearly");
+
+    // billing total
+    const base=s.plan==="starter"?39:89, seatPrice=s.plan==="starter"?4:6, monthly=base+seatPrice*s.seats;
+    const totalNum=s.cycle==="yearly"?monthly*10:monthly;
+    const totalLabel="\u20ac"+totalNum.toLocaleString("nl-BE")+(s.cycle==="yearly"?" / an":" / mois");
+
+    // docs
+    const docs=[
+      {id:"msa",name:"Contrat de service",sub:"Les conditions de votre abonnement Popay",faIcon:"fa-solid fa-file-contract"},
+      {id:"dpa",name:"Accord de traitement des données",sub:"Comment nous traitons les données de vos employés (RGPD)",faIcon:"fa-solid fa-shield-halved"},
+      {id:"mandate",name:"Mandat de paie",sub:"Autorise Popay à préparer votre paie",faIcon:"fa-solid fa-file-signature"}
+    ].map(d=>{ const done=!!s.downloaded[d.id]; return {...d, onClick:()=>this.dl(d.id,d.name), btnLabel:done?"Téléchargé":"Télécharger", btnIcon:done?"fa-solid fa-check":"fa-solid fa-download", btnStyle:{display:"inline-flex",alignItems:"center",gap:"7px",fontWeight:600,fontSize:"13px",fontFamily:"var(--font-display)",padding:"9px 15px",borderRadius:"9px",border:"1px solid "+(done?"var(--green)":"var(--gray-300)"),background:done?"#EAF7DE":"#fff",color:done?"#5C8A1E":"var(--blue)",cursor:"pointer",whiteSpace:"nowrap"}}; });
+
+    // app nav
+    const nav=[
+      {id:"home",label:"Accueil",icon:"fa-solid fa-house",active:true},
+      {id:"emp",label:"Employés",icon:"fa-solid fa-users"},
+      {id:"pay",label:"Paie",icon:"fa-solid fa-money-check-dollar"},
+      {id:"time",label:"Congés",icon:"fa-solid fa-umbrella-beach"},
+      {id:"docs",label:"Documents",icon:"fa-solid fa-folder"},
+      {id:"rep",label:"Rapports",icon:"fa-solid fa-chart-column"},
+      {id:"set",label:"Paramètres",icon:"fa-solid fa-gear"}
+    ].map(n=>({...n, style:{display:"flex",alignItems:"center",gap:"12px",padding:"11px 12px",borderRadius:"10px",fontWeight:n.active?600:500,fontSize:"14px",fontFamily:"var(--font-display)",color:n.active?"var(--blue)":"var(--gray-600)",background:n.active?"#F0FAFC":"transparent",cursor:"pointer",marginBottom:"2px"}}));
+
+    // tasks
+    const TASKS=this.TASKS();
+    const pillMap={todo:{t:"À faire",bg:"#F2F2F2",c:"var(--gray-600)"},inprogress:{t:"En cours",bg:"#FEF3E2",c:"#B26A16"},done:{t:"Prêt",bg:"#EAF7DE",c:"#5C8A1E"}};
+    const taskItems=TASKS.map(t=>{ const stt=s.tasks[t.id], p=pillMap[stt], done=stt==="done"; return {
+      label:t.label, faIcon:"fa-solid "+t.icon, desc:t.desc, onStart:()=>this.openWizard(t.id),
+      pillLabel:p.t, pillStyle:{fontWeight:600,fontSize:"11px",fontFamily:"var(--font-display)",padding:"3px 10px",borderRadius:"999px",background:p.bg,color:p.c,whiteSpace:"nowrap"},
+      iconWrapStyle:{flex:"none",width:"44px",height:"44px",borderRadius:"11px",display:"flex",alignItems:"center",justifyContent:"center",background:done?"var(--blue)":"#EAF6F9",color:done?"#fff":"var(--blue)",fontSize:"18px"},
+      actionLabel:done?"Revoir":(stt==="inprogress"?"Continuer":"Lancer l’assistant"),
+      actionStyle:{fontWeight:600,fontSize:"13px",fontFamily:"var(--font-display)",padding:"9px 16px",borderRadius:"9px",border:done?"1px solid var(--gray-300)":"none",background:done?"#fff":"var(--blue)",color:done?"var(--gray-700)":"#fff",cursor:"pointer",whiteSpace:"nowrap"}
+    }; });
+    const doneTasks=TASKS.filter(t=>s.tasks[t.id]==="done").length, totalTasks=TASKS.length, allDone=doneTasks===totalTasks;
+    const taskFillStyle={width:Math.round(doneTasks/totalTasks*100)+"%",height:"100%",background:"var(--green)",transition:"width 300ms var(--ease)"};
+    const runStyle={display:"inline-flex",alignItems:"center",gap:"8px",width:"100%",justifyContent:"center",fontWeight:600,fontSize:"14px",fontFamily:"var(--font-display)",padding:"12px",borderRadius:"10px",border:"none",background:allDone?"var(--coral)":"var(--gray-200)",color:allDone?"#fff":"var(--gray-500)",cursor:allDone?"pointer":"not-allowed"};
+
+    const adminName=(s.admin.first||"Sofie")+" "+(s.admin.last||"Maes");
+    const initials=((s.admin.first||"S")[0]+(s.admin.last||"M")[0]).toUpperCase();
+
+    // wizard
+    let wiz=null;
+    if(s.wizard){ const meta=this.META()[s.wizard.id], sub=s.wizard.sub, ws=meta.steps[sub], last=sub===meta.steps.length-1;
+      wiz={ title:meta.label, faIcon:"fa-solid "+meta.icon, stepLabel:"Étape "+(sub+1)+" sur "+meta.steps.length, t:ws.t, b:ws.b, points:ws.points||[], hasPoints:!!(ws.points&&ws.points.length), backLabel:sub===0?"Annuler":"Retour", nextLabel:last?"Marquer comme prêt":"Continuer" }; }
+
+    return {
+      isWelcome:s.phase==="welcome", isAdmin:s.phase==="admin", isCreating:s.phase==="creating", isReady:s.phase==="ready", isApp:s.phase==="app",
+      is_company:cur.id==="company", is_you:cur.id==="you", is_sso:cur.id==="sso", is_access:cur.id==="access", is_billing:cur.id==="billing", is_contract:cur.id==="contract",
+      f, ui, stepsMeta, progressFillStyle, stepLabel:"Étape "+(idx+1)+" sur "+total,
+      company:s.company, admin:s.admin, sso:s.sso, seats:s.seats, accepted:s.accepted,
+      continueStyle, continueLabel:isLast?"Créer mon instance":"Continuer", showSkip:cur.optional,
+      ssoOpts, accessAdminStyle, accessPortalStyle, planStarterStyle, planScaleStyle, cycleMStyle, cycleYStyle, totalLabel, docs,
+      companyLabel:s.company.name||"votre société",
+      companyUrl, authSsoStyle, authPwdStyle, showProviders, readyAuthNote, companyNameLabel:s.company.name||"Votre société",
+      nav, adminName, initials, taskItems, doneTasks, totalTasks, taskFillStyle, runStyle,
+      wizardOpen:!!s.wizard, wiz
+    };
+  }
+}
+</script>
+</body>
+</html>

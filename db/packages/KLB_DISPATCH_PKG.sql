@@ -85,6 +85,11 @@ create or replace package body klb_dispatch_pkg as
       when 'ONB_TASK_GET'    then klb_onb_task_pkg.get_task(p_params, p_status, p_message);
       when 'ONB_TASK_SAVE'   then klb_onb_task_pkg.save_task(p_params, p_status, p_message);
 
+      -- Multi-company (user-level: company-agnostic)
+      when 'CZ_MY_COMPANIES'       then klb_clientzone_pkg.get_my_companies(p_params, p_status, p_message);
+      when 'CZ_SET_DEFAULT_COMPANY'then klb_clientzone_pkg.set_default_company(p_params, p_status, p_message);
+      when 'CZ_POPAY_CONTACTS'     then klb_clientzone_pkg.get_popay_contacts(p_params, p_status, p_message);
+
       -- Client Zone core / mixed
       when 'CZ_SESSION'      then klb_clientzone_pkg.get_session(p_params, p_status, p_message);
       when 'CZ_OVERVIEW'     then klb_clientzone_pkg.get_overview(p_params, p_status, p_message);
@@ -116,6 +121,9 @@ create or replace package body klb_dispatch_pkg as
       when 'CZ_SETTINGS_SAVE'then klb_cz_config_pkg.save_settings(p_params, p_status, p_message);
       when 'CZ_CONTACT_LIST' then klb_cz_config_pkg.list_contacts(p_params, p_status, p_message);
       when 'CZ_CONTACT_SAVE' then klb_cz_config_pkg.save_contact(p_params, p_status, p_message);
+      when 'CZ_LOGO_GET'     then klb_cz_config_pkg.get_logo(p_params, p_status, p_message);
+      when 'CZ_LOGO_SAVE'    then klb_cz_config_pkg.save_logo(p_params, p_status, p_message);
+      when 'CZ_MYTHEME_SET'  then klb_cz_config_pkg.set_my_theme(p_params, p_status, p_message);
 
       else
         p_status := '404';
@@ -132,10 +140,14 @@ create or replace package body klb_dispatch_pkg as
   ) is
     l_auth_id    number;
     l_user_id    number;
-    l_comp_id    number;
+    l_user_name  klb_authentication_t.user_name%type;
     l_dispatcher klb_api_registry_t.dispatcher%type;
     l_allowed    klb_api_registry_t.allowed_resps%type;
-    l_active     klb_api_registry_t.active_flag%type;
+    l_active     klb_api_registry_t.active_flag%type;   -- registry active flag
+    l_req_comp   number;                                -- requested company (_comp_id)
+    l_active_cmp number;                                -- resolved ACTIVE company
+    l_ctx_cmp    number;                                -- company used for the session context
+    l_agnostic   boolean;                               -- company-agnostic procedure?
   begin
     -- 0) Procedure required
     if p_procedure is null then
@@ -165,19 +177,60 @@ create or replace package body klb_dispatch_pkg as
       return;   -- valider_token already wrote the error JSON
     end if;
 
-    -- 3) Authorisation (responsibility)
-    select user_id, comp_id into l_user_id, l_comp_id
+    -- 3) Identity of the connected user (the token proves the PERSON, not a company)
+    select user_id, user_name into l_user_id, l_user_name
       from klb_authentication_t where auth_id = l_auth_id;
-    if l_allowed is not null then
-      if not user_has_any_resp(l_user_id, l_comp_id, l_allowed) then
+
+    -- Requested ACTIVE company: the BFF injects a reserved "_comp_id" key.
+    l_req_comp := null;
+    if p_params is not null then
+      begin
+        apex_json.parse(p_params);
+        l_req_comp := apex_json.get_number('_comp_id');
+      exception when others then l_req_comp := null;
+      end;
+    end if;
+
+    l_agnostic   := upper(p_procedure) in ('CZ_MY_COMPANIES', 'CZ_SET_DEFAULT_COMPANY');
+
+    -- An EXPLICIT company request that the user is not authorised on is rejected
+    -- (never silently falls back to the default — the switcher must stay honest).
+    if l_req_comp is not null
+       and not klb_clientzone_pkg.has_colibri(l_user_id, l_req_comp) then
+      p_status := '403'; p_message := 'You have no access to the requested company.';
+      write_error(p_status, p_message); return;
+    end if;
+
+    l_active_cmp := klb_clientzone_pkg.resolve_active_company(l_user_id, l_req_comp);
+
+    if l_agnostic then
+      -- User-level calls: establish identity on ANY authorised company.
+      l_ctx_cmp := nvl(l_active_cmp, klb_clientzone_pkg.first_company(l_user_id));
+      if l_ctx_cmp is null then
+        p_status := '403'; p_message := 'No Colibri access for this account.';
+        write_error(p_status, p_message); return;
+      end if;
+    else
+      -- Company-scoped calls need a resolved active company.
+      if l_active_cmp is null then
+        p_status := '409'; p_message := 'Company selection required.';
+        write_error(p_status, p_message); return;
+      end if;
+      -- Authorisation: the required responsibility must be held ON that company.
+      if l_allowed is not null
+         and not user_has_any_resp(l_user_id, l_active_cmp, l_allowed) then
         p_status := '403'; p_message := 'Your role does not grant access to this API.';
         write_error(p_status, p_message); return;
       end if;
+      l_ctx_cmp := l_active_cmp;
     end if;
 
-    -- 4) Session initialisation — failure is a hard error (task not run)
+    -- 4) Session initialisation on the active company — failure is a hard error.
     begin
-      set_user_context(l_auth_id);
+      klb_session_pkg.set_context_by_comp_id(
+        p_user_name => l_user_name
+      , p_comp_id   => l_ctx_cmp
+      , p_resp_name => klb_auth_pkg.g_responsibility);
     exception
       when others then
         p_status := '500';

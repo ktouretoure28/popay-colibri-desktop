@@ -29,10 +29,29 @@ create or replace package body klb_otp_pkg as
     p_user_id   number
   , p_comp_id   number
   ) return boolean is
+    l_cnt pls_integer;
   begin
-    -- TODO: read a real per-company / per-user MFA policy (e.g. a klb setting
-    -- or an onboarding auth-method choice). Until then, global default.
-    return g_default_mfa_enabled;
+    -- 2FA is enforced when ANY company the user has [COLIBRI] on requires it
+    -- (company setting "twofa" in klb_setting_t.payload). Account-level policy:
+    -- if one of the user's companies mandates 2FA, the login must pass an OTP.
+    select count(*) into l_cnt
+      from klb_setting_t   s
+      join klb_instance_t  i on i.instance_id = s.instance_id
+     where lower(json_value(s.payload, '$.twofa')) in ('true', 'y', '1')
+       and exists (
+         select 1
+           from ppy_apex_sec_user_resp_t     ur
+           join ppy_apex_sec_resp_t          rr on rr.resp_id = ur.resp_id
+           join ppy_apex_sec_user_payrolls_v up on up.user_payroll_id = ur.user_payroll_id
+           join pay_payrolls                 pp on pp.payroll_id = up.payroll_id
+          where ur.user_id = p_user_id
+            and rr.resp_name = '[COLIBRI]'
+            and pp.comp_id = i.comp_id
+            and nvl(ur.active_flag, 'Y') = 'Y');
+    return l_cnt > 0;
+  exception
+    when others then
+      return g_default_mfa_enabled;   -- fail safe to the global default
   end is_mfa_enabled;
 
   --------------------------------------------------------------------------

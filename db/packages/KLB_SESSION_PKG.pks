@@ -33,5 +33,13 @@ create or replace package klb_session_pkg as
   , p_resp_name   varchar2 default g_admin_responsibility
   );
 
+  -- Same, but the company is given by id (multi-company: the ACTIVE company is
+  -- resolved as a comp_id, not a name). Populates g_ctx_comp_name from the id.
+  procedure set_context_by_comp_id(
+    p_user_name   varchar2
+  , p_comp_id     number
+  , p_resp_name   varchar2 default g_admin_responsibility
+  );
+
 end klb_session_pkg;
 /

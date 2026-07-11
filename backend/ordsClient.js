@@ -64,9 +64,11 @@ function postJson(absoluteUrl, bodyObj, extraHeaders) {
 
 /* ── Auth ─────────────────────────────────────────────────────────────── */
 
-// POST {ordsBase}/auth/token  { email, password }
-function login(email, password) {
-  return postJson(config.ordsBase + "/auth/token", { email, password });
+// POST {ordsBase}/auth/token  { email, password, force_2fa? }
+function login(email, password, force2fa) {
+  const body = { email, password };
+  if (force2fa) body.force_2fa = true; // DEV: force the OTP challenge on demand
+  return postJson(config.ordsBase + "/auth/token", body);
 }
 
 // POST {ordsBase}/auth/otp  { code }  with Authorization: Bearer <mfa_token>

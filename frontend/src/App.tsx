@@ -6,6 +6,7 @@ import { Login } from "./screens/Login/Login";
 import { Landing } from "./screens/Landing";
 import { Onboarding, GuidedTasks } from "./screens/Onboarding/Onboarding";
 import { ClientZone } from "./screens/ClientZone/ClientZone";
+import ChooseCompany from "./screens/ChooseCompany";
 
 function Protected({ children }: { children: JSX.Element }) {
   const { user, ready } = useAuth();
@@ -19,6 +20,7 @@ function Routing() {
     <Routes>
       <Route path="/login" element={ready && user ? <Navigate to="/app" replace /> : <Login />} />
       <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/choose-company" element={<Protected><ChooseCompany /></Protected>} />
       <Route path="/app" element={<Protected><Landing /></Protected>} />
       <Route path="/tasks" element={<Protected><GuidedTasks /></Protected>} />
       <Route path="/zone" element={<Protected><ClientZone /></Protected>} />

@@ -34,6 +34,9 @@ function create(ords) {
     tokenExpiresAt: now + expiresInMs,
     sessionExpiresAt: now + config.sessionTtlSec * 1000,
     user: ords.user || null,
+    // Multi-company: the ACTIVE company (comp_id) is a per-session dimension,
+    // NOT encoded in the token. Injected as "_comp_id" on each /execute call.
+    activeCompId: null,
     createdAt: now,
   });
   return sid;
@@ -48,6 +51,12 @@ function get(sid) {
     return null;
   }
   return s;
+}
+
+function setActiveComp(sid, compId) {
+  const s = sessions.get(sid);
+  if (!s) return;
+  s.activeCompId = (compId === null || compId === undefined) ? null : compId;
 }
 
 function updateToken(sid, token, expiresInSec) {
@@ -89,6 +98,6 @@ function destroyPending(pid) {
 }
 
 module.exports = {
-  create, get, updateToken, destroy,
+  create, get, updateToken, destroy, setActiveComp,
   createPending, getPending, destroyPending,
 };
