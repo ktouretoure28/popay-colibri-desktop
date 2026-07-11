@@ -1,4 +1,17 @@
+# ── Deploy repo = ONLY what Render needs ──────────────────────────────────
+# Permanent policy: this GitHub repo is the Render deployment source and must
+# contain ONLY backend/ + public/ + render.yaml (+ README/.gitignore).
+# Everything else (DB scripts, design prototypes, docs, frontend SOURCE) stays
+# local and is intentionally NOT pushed. Rebuild the SPA locally (npm run build
+# in frontend/) — it outputs the served bundle into public/.
+
 node_modules/
 frontend/node_modules/
 .DS_Store
 *.log
+
+# Not needed at runtime on Render (kept local only):
+/db/
+/docs/
+/Design/
+/frontend/
