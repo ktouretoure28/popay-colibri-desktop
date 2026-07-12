@@ -30,6 +30,7 @@ const nodePath = require("path");
 const config = require("./config");
 const ords = require("./ordsClient");
 const sessions = require("./sessionStore");
+const sso = require("./sso");
 
 // Frontend pages live in ../public (kept separate from backend sources).
 const STATIC_DIR = nodePath.join(__dirname, "..", "public");
@@ -343,6 +344,95 @@ async function handleSwitchCompany(req, res) {
   return sendJson(res, out.r.statusCode || 500, out.r.json || { status: String(out.r.statusCode || 500) });
 }
 
+/* ── SSO (OpenID Connect) ──────────────────────────────────────────────── */
+
+function ssoConfigured(provider) {
+  const c = config.sso[provider];
+  return !!(c && c.clientId && c.clientSecret);
+}
+function originOf(req) {
+  const proto = req.headers["x-forwarded-proto"] || "http";
+  return config.publicOrigin || (proto + "://" + req.headers.host);
+}
+function redirectUri(provider, req) {
+  const c = config.sso[provider];
+  return c.redirectUri || (originOf(req) + "/api/auth/sso/" + provider + "/callback");
+}
+
+// GET /api/auth/sso/providers -> the configured providers (front enables those).
+function handleSsoProviders(req, res) {
+  return sendJson(res, 200, { status: "200", providers: Object.keys(config.sso).filter(ssoConfigured) });
+}
+
+// GET /api/auth/sso/:provider/start -> 302 to the provider consent screen.
+function handleSsoStart(req, res, provider) {
+  const c = config.sso[provider];
+  if (!ssoConfigured(provider)) return sendJson(res, 404, { status: "404", message: "SSO provider not configured." });
+  const { verifier, challenge } = sso.pkce();
+  const state = sso.rand(24), nonce = sso.rand(24);
+  const ruri = redirectUri(provider, req);
+  sso.putFlow(state, { provider, verifier, nonce, redirect: ruri });
+  const p = new URLSearchParams({
+    client_id: c.clientId, redirect_uri: ruri, response_type: "code", scope: c.scope,
+    state, nonce, code_challenge: challenge, code_challenge_method: "S256",
+    access_type: "online", prompt: "select_account",
+  });
+  res.writeHead(302, { Location: c.authUrl + "?" + p.toString() });
+  res.end();
+}
+
+// GET /api/auth/sso/:provider/callback -> verify, backend login, session, redirect to SPA.
+async function handleSsoCallback(req, res, provider) {
+  const c = config.sso[provider];
+  const u = new URL(req.url, "http://localhost");
+  const code = u.searchParams.get("code"), state = u.searchParams.get("state");
+  const fail = (why, detail) => {
+    console.error("[SSO " + provider + "] fail=" + why + (detail ? " :: " + detail : ""));
+    res.writeHead(302, { Location: "/#/login?sso_error=" + encodeURIComponent(why) }); res.end();
+  };
+  try {
+    const flow = sso.takeFlow(state);
+    if (!flow || flow.provider !== provider) return fail("state");
+    if (!code) return fail("nocode");
+    const tok = await sso.postForm(c.tokenUrl, {
+      code, client_id: c.clientId, client_secret: c.clientSecret,
+      redirect_uri: flow.redirect, grant_type: "authorization_code", code_verifier: flow.verifier,
+    });
+    if (tok.status !== 200 || !tok.json || !tok.json.id_token) {
+      return fail("exchange", "status=" + tok.status + " body=" + String(tok.text).slice(0, 300));
+    }
+    let claims;
+    try {
+      claims = await sso.verifyIdToken(tok.json.id_token, { jwksUrl: c.jwksUrl, clientId: c.clientId, issuers: c.issuers, issuerRegex: c.issuerRegex, nonce: flow.nonce });
+    } catch (e) { return fail("verify", String(e.message || e)); }
+
+    // Provider-specific identity extraction.
+    let email, emailVerified;
+    if (provider === "microsoft") {
+      // Entra: email may be in email/preferred_username/upn. Work/school accounts
+      // (org tenant, not the personal-MSA tenant) have org-controlled = verified emails.
+      email = claims.email || claims.preferred_username || claims.upn;
+      const MSA = "9188040d-6c67-4c5b-b112-36a304b66dad";
+      emailVerified = !!email && !!claims.tid && claims.tid !== MSA;
+    } else {
+      email = claims.email;
+      emailVerified = claims.email_verified === true || claims.email_verified === "true";
+    }
+    console.error("[SSO " + provider + "] claims: email=" + email + " verified=" + emailVerified + " sub=" + claims.sub);
+    const r = await ords.publicCall("ONB_SSO_LOGIN", { provider, subject: claims.sub, email, email_verified: emailVerified });
+    const j = r.json || {};
+    if (r.statusCode !== 200 || !j.token) {
+      return fail("denied", "ords=" + r.statusCode + " msg=" + (j.message || "") );
+    }
+    const sid = sessions.create(j);
+    await resolveCompanies(sid);
+    res.writeHead(302, { Location: "/#/sso?s=" + encodeURIComponent(sid) });
+    res.end();
+  } catch (e) {
+    return fail("server", String(e && e.message || e));
+  }
+}
+
 /* ── Static files ──────────────────────────────────────────────────────── */
 
 function serveStatic(req, res, urlPath) {
@@ -386,6 +476,13 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && pathname === "/api/auth/me") return handleMe(req, res);
   if (req.method === "GET" && pathname === "/api/companies") return handleCompanies(req, res);
   if (req.method === "POST" && pathname === "/api/session/company") return handleSwitchCompany(req, res);
+  if (req.method === "GET" && pathname === "/api/auth/sso/providers") return handleSsoProviders(req, res);
+  {
+    const m = pathname.match(/^\/api\/auth\/sso\/([a-z]+)\/(start|callback)$/);
+    if (req.method === "GET" && m) {
+      return m[2] === "start" ? handleSsoStart(req, res, m[1]) : handleSsoCallback(req, res, m[1]);
+    }
+  }
 
   if (req.method === "POST" && pathname.startsWith("/api/onboarding/")) {
     return handlePublic(req, res, pathname.slice("/api/onboarding/".length));
