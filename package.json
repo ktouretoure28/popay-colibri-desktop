@@ -1,0 +1,13 @@
+{
+  "name": "colibri-desktop-render-root",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Render root shim -> delegates to backend/server.js",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
